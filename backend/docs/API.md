@@ -30,10 +30,13 @@ signed model contributions in score points, with the feature key and readable
 label. The field is `null` when attribution is unavailable or the rules-based
 score fallback is used.
 
-The PDF presents available signal scores and weighted points in a
-per-contributor comparison table, followed by a final-score bar chart. Signals
-unavailable for the repository are omitted from the table; anomaly details are
-not included in this presentation.
+The PDF opens with an executive overview, repository metrics, score coverage,
+and data-backed takeaways. It highlights the top contributors' strongest
+signals and available model attributions, then presents the weekly activity
+chart, a per-contributor score and weighted-signal breakdown, and a final-score
+comparison. Unavailable signals are omitted and their collection gaps are
+explained. Detected anomaly patterns appear as review flags; they are prompts
+for human review, not conclusions about contributor intent.
 
 Bash:
 

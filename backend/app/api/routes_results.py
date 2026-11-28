@@ -113,8 +113,10 @@ def _build_report_pdf(analysis_id: str, service):
             "display_name": row.display_name,
             "author_key": row.author_key,
             "score": row.score,
+            "base_score": row.base_score,
             "share_of_team": row.share_of_team,
             "commits": row.commits,
+            "credited_lines": row.credited_lines,
             "surviving_lines": row.surviving_lines,
         }
         for row in rows
@@ -123,6 +125,15 @@ def _build_report_pdf(analysis_id: str, service):
     try:
         from app.db import crud
         anomalies = crud.get_anomalies(session, analysis_id)
+        commits = [
+            {
+                "author_key": row.author_key,
+                "authored_at": row.authored_at,
+                "meaningful_added": row.meaningful_added,
+                "is_merge": row.is_merge,
+            }
+            for row in crud.get_commits(session, analysis_id)
+        ]
         pdf_report = dict(report)
         pdf_report["anomalies"] = [
             {
@@ -138,4 +149,4 @@ def _build_report_pdf(analysis_id: str, service):
         session.close()
 
     from app.core.pdf_export import report_to_pdf
-    return report_to_pdf(pdf_report, ranking), f"codecourt-{analysis_id}.pdf"
+    return report_to_pdf(pdf_report, ranking, commits), f"codecourt-{analysis_id}.pdf"

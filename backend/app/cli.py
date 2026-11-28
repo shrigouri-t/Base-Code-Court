@@ -304,7 +304,7 @@ def _run_score(args: argparse.Namespace) -> int:
             write_report_json(output.report, args.json, output.report_dict)
             print(f"JSON report: {args.json}")
         if args.pdf is not None:
-            write_report_pdf(output.report_dict, args.pdf)
+            write_report_pdf(output.report_dict, args.pdf, commits=output.commit_rows)
             print(f"PDF report: {args.pdf}")
         print("Anomalies")
         for anomaly in output.anomalies:
