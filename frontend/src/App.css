@@ -2714,6 +2714,171 @@
   }
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e4edf2;
+  --muted: #a1b0b8;
+  --line: #2a3a45;
+  --surface: #192630;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .workspace-layout {
+  background: #111a23;
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-sidebar,
+[data-theme="dark"] .workspace-topbar {
+  border-color: #273642;
+  background: #17232d;
+}
+
+[data-theme="dark"] .workspace-brand .brand-mark,
+[data-theme="dark"] .overview-home-hero .home-visual-mark,
+[data-theme="dark"] .home-principle > span,
+[data-theme="dark"] .workspace-content .account-heading-icon,
+[data-theme="dark"] .workspace-content .account-empty > span,
+[data-theme="dark"] .workspace-content .saved-report-icon,
+[data-theme="dark"] .workspace-content .help-topic > span,
+[data-theme="dark"] .workspace-content .settings-icon,
+[data-theme="dark"] .workspace-content .history-page-item-icon {
+  background: #203b35;
+  color: #8de0bd;
+}
+
+[data-theme="dark"] .workspace-user-avatar,
+[data-theme="dark"] .workspace-content .account-count {
+  background: #203b35;
+  color: #8de0bd;
+}
+
+[data-theme="dark"] .workspace-section-label,
+[data-theme="dark"] .workspace-breadcrumb,
+[data-theme="dark"] .workspace-status {
+  color: #a1b0b8;
+}
+
+[data-theme="dark"] .workspace-brand,
+[data-theme="dark"] .workspace-nav-link,
+[data-theme="dark"] .workspace-user-link {
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-nav-link:hover,
+[data-theme="dark"] .workspace-nav-link.active {
+  border-color: #315044;
+  background: #20352f;
+  color: #8de0bd;
+}
+
+[data-theme="dark"] .workspace-content {
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-content h1,
+[data-theme="dark"] .workspace-content h2,
+[data-theme="dark"] .workspace-content h3,
+[data-theme="dark"] .workspace-content h4,
+[data-theme="dark"] .workspace-content h5,
+[data-theme="dark"] .workspace-content h6,
+[data-theme="dark"] .workspace-content strong,
+[data-theme="dark"] .workspace-content b,
+[data-theme="dark"] .workspace-content label,
+[data-theme="dark"] .workspace-content .repo-title a {
+  color: #e4edf2;
+}
+
+[data-theme="dark"] .workspace-content p,
+[data-theme="dark"] .workspace-content small,
+[data-theme="dark"] .workspace-content th,
+[data-theme="dark"] .workspace-content td,
+[data-theme="dark"] .workspace-content .stat-label,
+[data-theme="dark"] .workspace-content .form-hint,
+[data-theme="dark"] .workspace-content [class*="subtitle"],
+[data-theme="dark"] .workspace-content [class*="description"],
+[data-theme="dark"] .workspace-content [class*="-date"],
+[data-theme="dark"] .workspace-content [class*="-meta"] {
+  color: #a1b0b8;
+}
+
+[data-theme="dark"] .workspace-content .panel,
+[data-theme="dark"] .workspace-content [class$="-panel"],
+[data-theme="dark"] .workspace-content [class$="-card"],
+[data-theme="dark"] .workspace-content [class$="-item"],
+[data-theme="dark"] .workspace-content .stat-box,
+[data-theme="dark"] .workspace-content .progress-card,
+[data-theme="dark"] .workspace-content .history-item,
+[data-theme="dark"] .workspace-content .anomaly-item {
+  border-color: #2a3a45;
+  background-color: #192630;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .workspace-content .panel-heading,
+[data-theme="dark"] .workspace-content .account-panel-heading,
+[data-theme="dark"] .workspace-content .history-page-panel-heading,
+[data-theme="dark"] .workspace-content .settings-section-title,
+[data-theme="dark"] .workspace-content .ranking-table th,
+[data-theme="dark"] .workspace-content .table-wrap {
+  border-color: #2a3a45;
+  background-color: #1d2b35;
+}
+
+[data-theme="dark"] .workspace-content .ranking-table td,
+[data-theme="dark"] .workspace-content .history-page-item,
+[data-theme="dark"] .workspace-content .saved-report-row,
+[data-theme="dark"] .workspace-content .settings-row {
+  border-color: #2a3a45;
+}
+
+[data-theme="dark"] .workspace-content .ranking-table tbody tr:hover,
+[data-theme="dark"] .workspace-content .history-page-item:hover {
+  background-color: #20332f;
+}
+
+[data-theme="dark"] .workspace-content input,
+[data-theme="dark"] .workspace-content select,
+[data-theme="dark"] .workspace-content textarea,
+[data-theme="dark"] .workspace-content .repo-input {
+  border-color: #394b56;
+  background-color: #202f39;
+  color: #e4edf2;
+}
+
+[data-theme="dark"] .workspace-content input::placeholder,
+[data-theme="dark"] .workspace-content textarea::placeholder {
+  color: #85959f;
+}
+
+[data-theme="dark"] .workspace-content .secondary-button,
+[data-theme="dark"] .workspace-content .account-outline-button {
+  border-color: #394b56;
+  background-color: #202f39;
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-content .secondary-button:hover:not(:disabled),
+[data-theme="dark"] .workspace-content .account-outline-button:hover {
+  border-color: #527a67;
+  background-color: #263a36;
+}
+
+[data-theme="dark"] .workspace-content .recharts-cartesian-grid line {
+  stroke: #30414d;
+}
+
+[data-theme="dark"] .workspace-content .recharts-cartesian-axis-line,
+[data-theme="dark"] .workspace-content .recharts-cartesian-axis-tick-line {
+  stroke: #52636e;
+}
+
+[data-theme="dark"] .workspace-content .recharts-cartesian-axis-tick text,
+[data-theme="dark"] .workspace-content .recharts-legend-item-text,
+[data-theme="dark"] .workspace-content .recharts-label {
+  fill: #a1b0b8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
