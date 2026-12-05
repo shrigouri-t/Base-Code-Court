@@ -148,18 +148,9 @@ function PersonalAnalysisPage() {
   const notes = [...contributorNotes, ...personalAnomalies.map((item) => item.message)]
     .filter(Boolean);
   const repositoryName = getRepositoryName(report?.status, results?.scores);
-  const reportUrl = `/?analysis=${encodeURIComponent(analysisId)}`;
+  const reportUrl = `/analyze?analysis=${encodeURIComponent(analysisId)}`;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <Link className="brand" to={reportUrl} aria-label="Back to CodeCourt report">
-          <span className="brand-mark"><Scale aria-hidden="true" size={20} /></span>
-          <span>CodeCourt</span>
-        </Link>
-        <div className="topbar-note"><span className="status-dot" /> Personal contribution report</div>
-      </header>
-
       <main className="main-content personal-analysis-content">
         <Link className="personal-analysis-back" to={reportUrl}>
           <ArrowLeft aria-hidden="true" size={15} />
@@ -265,7 +256,6 @@ function PersonalAnalysisPage() {
           </section>
         )}
       </main>
-    </div>
   );
 }
 

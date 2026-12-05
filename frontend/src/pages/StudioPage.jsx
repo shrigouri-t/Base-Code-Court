@@ -386,6 +386,10 @@ function SidebarInfo({ availableSignals = [] }) {
           </div>
         ))}
       </div>
+      <Link className="signal-info-link" to="/signals">
+        Explore what each signal means
+        <ArrowUpRight aria-hidden="true" size={13} />
+      </Link>
     </section>
   );
 }
@@ -518,15 +522,6 @@ function StudioPage() {
   const showEmpty = !analysisId;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="CodeCourt home">
-          <span className="brand-mark"><Icon name="scales" size={20} /></span>
-          <span>CodeCourt</span>
-        </a>
-        <div className="topbar-note"><span className="status-dot" /> Open-source contribution intelligence</div>
-      </header>
-
       <main className="main-content">
         <section className="hero-panel">
           <div className="hero-copy">
@@ -619,7 +614,6 @@ function StudioPage() {
           </aside>
         </div>
       </main>
-    </div>
   );
 }
 

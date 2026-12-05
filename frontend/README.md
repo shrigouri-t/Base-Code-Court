@@ -26,10 +26,19 @@ must allow the frontend's origin through CORS.
 - Shows the contributor ranking, score, commit and survival data, weekly
   contribution timeline, directory ownership, and anomaly notes.
 - Downloads the completed report from `GET /reports/{analysis_id}/pdf`.
-- Displays recent analysis IDs from `GET /analyses`.
+- Provides an Overview page at `/`, Analyze at `/analyze`, and History at
+  `/history`; history links back to recent analyses from `GET /analyses`.
+- Explains the six scoring signals with interactive visual examples.
+- Provides a Data Collection Explorer at `/data-explorer`, documenting the
+  GitHub API sources, local Git analysis, processing stages, and collection limits.
+- Provides an ML Scoring Engine Explorer at `/ml-engine`, explaining the ordered
+  model inputs, prediction and fallback paths, anomaly flags, and model limitations.
+- Opens a contributor-specific breakdown from the analysis results.
+- Preserves legacy report links at `/?analysis=<analysis_id>` by redirecting
+  them to the Analyze page.
 
-The frontend does not require GitHub OAuth. Repository analysis and report
-requests go directly to the CodeCourt backend API.
+Authentication is not implemented yet. Repository analysis and report requests
+go directly to the CodeCourt backend API.
 
 ## Checks
 
