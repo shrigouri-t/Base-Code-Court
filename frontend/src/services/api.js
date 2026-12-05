@@ -9,12 +9,12 @@ const api = axios.create({
   timeout: 30000,
 });
 
-export async function createAnalysis(repoUrl) {
+export async function createAnalysis(repoUrl, preferences = {}) {
   const response = await api.post("/analyze", {
     repo_url: repoUrl.trim(),
-    max_commits: 300,
-    use_github: true,
-    enable_penalties: true,
+    max_commits: preferences.maxCommits ?? 300,
+    use_github: preferences.useGithubActivity ?? true,
+    enable_penalties: preferences.enablePenalties ?? true,
     force: false,
   });
   return response.data;

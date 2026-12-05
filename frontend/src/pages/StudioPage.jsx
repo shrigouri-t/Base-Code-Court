@@ -3,13 +3,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import {
   createAnalysis,
-  getAnalysisHistory,
   getAnalysisResults,
   getAnalysisStatus,
   getErrorMessage,
   getReportPdf,
   getReportPdfUrl,
 } from "../services/api";
+import { getWorkspaceSettings, saveReport } from "../services/workspaceStorage";
 
 const TimelineChart = lazy(() => import("../components/TimelineChart"));
 
@@ -322,78 +322,6 @@ function ResultsPanel({ status, results, onDownload, downloading, analysisId }) 
   );
 }
 
-function HistoryPanel({ history, activeId, loading, error, onSelect }) {
-  return (
-    <section className="panel sidebar-panel">
-      <div className="panel-heading">
-        <div>
-          <h3>Recent analyses</h3>
-          <p>Pick up where you left off</p>
-        </div>
-        <Icon name="clock" size={17} />
-      </div>
-      <div className="history-list">
-        {loading && <div className="history-loading">Loading your latest reports…</div>}
-        {!loading && error && <div className="history-empty">{error}</div>}
-        {!loading && !error && !history.length && (
-          <div className="history-empty">Your recent repository analyses will show up here.</div>
-        )}
-        {history.map((item) => {
-          const label = item.params?.repo_url || item.params?.repo || `Analysis ${item.analysis_id.slice(0, 8)}`;
-          return (
-            <button
-              type="button"
-              className={`history-item ${activeId === item.analysis_id ? "active" : ""}`}
-              key={item.analysis_id}
-              onClick={() => onSelect(item.analysis_id)}
-            >
-              <span className="history-icon"><Icon name="repository" size={15} /></span>
-              <span className="history-copy">
-                <span className="history-name">{label}</span>
-                <span className="history-date">{formatDate(item.created_at)}</span>
-              </span>
-              <span className={`history-status ${item.status}`} title={item.status} />
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function SidebarInfo({ availableSignals = [] }) {
-  const signals = [
-    ["Work", "work"],
-    ["Code survival", "survival"],
-    ["Ownership", "ownership"],
-    ["Consistency", "consistency"],
-    ["Review activity", "review"],
-    ["Issue activity", "issues"],
-  ];
-  return (
-    <section className="panel info-panel">
-      <div className="info-banner">
-        <h3>Fair contribution signals</h3>
-        <p>Multiple signals help put activity in context. Some signals need enough repository history to be available.</p>
-      </div>
-      <div className="signal-list">
-        {signals.map(([label, key]) => (
-          <div className="signal-row" key={key}>
-            <span>{label}</span>
-            <span className={`signal-check ${availableSignals.includes(key) ? "" : "off"}`}>
-              {availableSignals.includes(key) ? "Included" : "—"}
-            </span>
-          </div>
-        ))}
-      </div>
-      <Link className="signal-info-link" to="/signals">
-        Explore what each signal means
-        <ArrowUpRight aria-hidden="true" size={13} />
-      </Link>
-    </section>
-  );
-}
-
 function StudioPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const analysisId = searchParams.get("analysis") || "";
@@ -404,26 +332,6 @@ function StudioPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyError, setHistoryError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    getAnalysisHistory()
-      .then((items) => {
-        if (active) setHistory(items);
-      })
-      .catch((error) => {
-        if (active) setHistoryError(`Could not load previous analyses: ${getErrorMessage(error)}`);
-      })
-      .finally(() => {
-        if (active) setHistoryLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!analysisId) return undefined;
@@ -436,9 +344,6 @@ function StudioPage() {
         const nextStatus = await getAnalysisStatus(analysisId);
         if (!active) return;
         setStatus(nextStatus);
-        setHistory((previous) => previous.map((item) => (
-          item.analysis_id === analysisId ? { ...item, status: nextStatus.status, progress: nextStatus.progress } : item
-        )));
         if (nextStatus.status === "succeeded") {
           const nextResults = await getAnalysisResults(analysisId);
           if (active) setResults({ analysisId, data: nextResults });
@@ -470,27 +375,13 @@ function StudioPage() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      const ticket = await createAnalysis(value);
+      const ticket = await createAnalysis(value, getWorkspaceSettings());
       setSearchParams({ analysis: ticket.analysis_id });
-      setHistory((previous) => [
-        {
-          analysis_id: ticket.analysis_id,
-          status: ticket.status,
-          created_at: new Date().toISOString(),
-          params: { repo_url: value },
-        },
-        ...previous.filter((item) => item.analysis_id !== ticket.analysis_id),
-      ].slice(0, 8));
     } catch (error) {
       setSubmitError(getErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function selectAnalysis(id) {
-    setSubmitError("");
-    setSearchParams({ analysis: id });
   }
 
   async function handleDownload() {
@@ -507,6 +398,16 @@ function StudioPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try {
+        saveReport({
+          analysisId,
+          filename: link.download,
+          repository: getRepositoryName(status, results?.data?.scores),
+          downloadedAt: new Date().toISOString(),
+        });
+      } catch {
+        setDownloadError("The PDF was downloaded, but its history could not be saved in this browser.");
+      }
     } catch (error) {
       setDownloadError(`PDF download failed: ${getErrorMessage(error)}`);
     } finally {
@@ -516,42 +417,27 @@ function StudioPage() {
 
   const currentStatus = status?.analysis_id === analysisId ? status : null;
   const currentResults = results?.analysisId === analysisId ? results : null;
-  const availableSignals = currentResults?.data?.scores?.available_signals || [];
   const isRunning = currentStatus?.status === "queued" || currentStatus?.status === "running";
   const showResults = currentStatus?.status === "succeeded" && currentResults?.data;
   const showEmpty = !analysisId;
 
   return (
-      <main className="main-content">
-        <section className="hero-panel">
-          <div className="hero-copy">
-            <div className="eyebrow"><Icon name="sparkle" size={15} /> CONTRIBUTION ANALYSIS, MADE CLEAR</div>
-            <h1>Give every contribution <span>its due.</span></h1>
-            <p>Understand the work behind your code. Analyze a public GitHub repository and see a thoughtful, transparent view of how your team contributes.</p>
+      <main className="main-content analyze-page">
+        <header className="analysis-page-heading">
+          <div>
+            <span className="analysis-page-eyebrow">REPOSITORY ANALYSIS</span>
+            <h1>Analyze a repository</h1>
+            <p>Enter a public GitHub repository to explore its contributor breakdown and report.</p>
           </div>
-          <div className="hero-visual" aria-hidden="true">
-            <span className="orbit" />
-            <span className="orbit orbit-two" />
-            <span className="orbit orbit-three" />
-            <span className="hero-spark spark-one" />
-            <span className="hero-spark spark-two" />
-            <div className="hero-score-card">
-              <div className="score-card-top"><span>TEAM CONTRIBUTION</span><span>+12.8%</span></div>
-              <div className="score-card-title">A clearer picture.</div>
-              <div className="score-card-person"><span className="avatar">AM</span><span className="score-person-name">A. Morgan</span><span className="score-person-value">94.8</span></div>
-              <div className="score-card-person"><span className="avatar avatar-lilac">JL</span><span className="score-person-name">J. Lee</span><span className="score-person-value">86.2</span></div>
-              <div className="score-card-person"><span className="avatar avatar-gold">SK</span><span className="score-person-name">S. Khan</span><span className="score-person-value">79.4</span></div>
-            </div>
-          </div>
-        </section>
-
+          <span className="analysis-page-tag"><Icon name="github" size={15} /> Public repositories</span>
+        </header>
         <div className="analysis-grid">
           <div className="primary-column">
             <section className="panel form-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Start a repository analysis</h2>
-                  <p>Public GitHub repositories only. No account connection needed.</p>
+                  <h2>Repository URL</h2>
+                  <p>Paste a public GitHub link or enter owner/repository.</p>
                 </div>
                 <span className="beta-pill"><Icon name="shield" size={12} /> Free analysis</span>
               </div>
@@ -602,16 +488,6 @@ function StudioPage() {
             ) : showEmpty ? <EmptyResults /> : null}
           </div>
 
-          <aside className="sidebar-column">
-            <HistoryPanel
-              history={history}
-              activeId={analysisId}
-              loading={historyLoading}
-              error={historyError}
-              onSelect={selectAnalysis}
-            />
-            <SidebarInfo availableSignals={availableSignals} />
-          </aside>
         </div>
       </main>
   );
