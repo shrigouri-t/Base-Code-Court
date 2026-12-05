@@ -4,17 +4,15 @@ import {
   FileText,
   History,
   House,
-  LogOut,
   Scale,
   Settings2,
   UserRound,
 } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { clearPreviewUser, getPreviewUser } from "../services/workspaceStorage";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { getPreviewUser } from "../services/workspaceStorage";
 
 function WorkspaceLayout() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const user = getPreviewUser();
   const pageNames = {
     "/dashboard": "Overview",
@@ -26,11 +24,6 @@ function WorkspaceLayout() {
     "/profile": "Profile",
   };
   const pageName = pageNames[pathname] || (pathname.startsWith("/personal-analysis/") ? "Contributor analysis" : "Overview");
-
-  function handleLogout() {
-    clearPreviewUser();
-    navigate("/", { replace: true });
-  }
 
   return (
     <div className="workspace-layout">
@@ -95,16 +88,6 @@ function WorkspaceLayout() {
           </NavLink>
         </nav>
 
-        <div className="workspace-sidebar-footer">
-          <span className="workspace-footer-mark"><Scale aria-hidden="true" size={16} /></span>
-          <span>
-            <strong>CodeCourt</strong>
-            <span>Preview workspace</span>
-          </span>
-          <button type="button" className="workspace-logout-button" onClick={handleLogout} aria-label="Log out" title="Log out">
-            <LogOut aria-hidden="true" size={15} />
-          </button>
-        </div>
       </aside>
 
       <div className="workspace-main">
