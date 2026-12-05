@@ -95,7 +95,6 @@ export function ReportsPage() {
     </main>
   );
 }
-*** End of File
 export function HelpPage() {
   return (
     <main className="account-page">

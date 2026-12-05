@@ -111,25 +111,6 @@
   line-height: 1.8;
 }
 
-.public-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 21px;
-  margin-top: 29px;
-}
-
-.public-secondary-button {
-  color: #496073;
-  font-size: 11px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.public-secondary-button:hover {
-  color: #308d69;
-}
-
 .public-trust-note {
   display: flex;
   align-items: center;
@@ -861,10 +842,6 @@
     gap: 5px;
     padding: 0 9px;
     font-size: 9px;
-  }
-
-  .public-hero-actions {
-    gap: 14px;
   }
 
   .public-feature-strip p {

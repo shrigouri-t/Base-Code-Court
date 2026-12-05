@@ -32,9 +32,6 @@ function LandingPage() {
             CodeCourt turns public GitHub activity into a clearer picture of
             how a team builds together—beyond commit counts and lines changed.
           </p>
-          <div className="public-hero-actions">
-            <a className="public-primary-button" href="#how-it-works">See how it works <ArrowRight size={16} /></a>
-          </div>
           <div className="public-trust-note"><ShieldCheck size={15} /> Public repositories · Scores are evidence, not verdicts</div>
         </div>
 
