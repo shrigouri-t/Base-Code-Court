@@ -18,7 +18,7 @@
 .account-eyebrow,
 .account-panel-kicker {
   color: #5a9e7e;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.15px;
 }
@@ -33,7 +33,7 @@
 .account-page-heading p {
   margin: 0;
   color: #89959e;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.65;
 }
 
@@ -65,7 +65,7 @@
 .settings-copy p {
   margin: 6px 0 0;
   color: #909ba3;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -75,7 +75,7 @@
   border-radius: 20px;
   background: #eff8f3;
   color: #538f70;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -108,7 +108,7 @@
   max-width: 360px;
   margin: 0;
   color: #8d99a1;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -120,7 +120,7 @@
   gap: 6px;
   margin-top: 14px;
   color: #4a9c78;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
   text-decoration: none;
 }
@@ -163,14 +163,14 @@
 .saved-report-copy strong {
   overflow: hidden;
   color: #435568;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .saved-report-copy small {
   color: #98a2aa;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .account-outline-button,
@@ -187,7 +187,7 @@
   color: #547462;
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -218,7 +218,7 @@
 .account-alert {
   margin: 14px 0 0;
   color: #a63e3e;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .account-inline-note {
@@ -227,7 +227,7 @@
   gap: 7px;
   margin-top: 16px;
   color: #87949b;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -254,7 +254,7 @@
   max-width: 760px;
   margin: 0;
   color: #7f8e98;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
 }
 
@@ -290,13 +290,13 @@
   min-height: 47px;
   margin: 0;
   color: #8b979f;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
 .help-topic a {
   margin-top: 12px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .help-section {
@@ -317,7 +317,7 @@
 .help-section-heading p {
   margin: 0;
   color: #89969e;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -347,7 +347,7 @@
   right: 16px;
   color: #a4b1ac;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .help-workflow li > svg {
@@ -359,14 +359,14 @@
 .help-faq-grid h3 {
   margin: 0;
   color: #3c5061;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .help-workflow p,
 .help-faq-grid p {
   margin: 7px 0 0;
   color: #8b979f;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -390,7 +390,7 @@
   top: 15px;
   right: 14px;
   color: #5b9e7c;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -402,13 +402,13 @@
 .help-signal-grid h3 {
   margin: 0;
   color: #3b5062;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .help-signal-grid p {
   margin: 5px 0 0;
   color: #89969e;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.6;
 }
 
@@ -446,7 +446,7 @@
   border-radius: 8px;
   background: #fff;
   color: #4a8668;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -502,7 +502,7 @@
 
 .profile-avatar-row > small {
   color: #9aa4aa;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .profile-form-grid {
@@ -529,7 +529,7 @@
 .account-success {
   margin: 12px 0 0;
   color: #438360;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .settings-panel {
@@ -559,7 +559,7 @@
 .settings-section-title p {
   margin: 5px 0 0;
   color: #909ba3;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -598,7 +598,7 @@
   border-radius: 7px;
   background: #fff;
   color: #536576;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .account-switch {
@@ -676,7 +676,7 @@
 
 .overview-home-hero .overview-hero-note {
   margin-top: 19px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .overview-home-visual {
@@ -737,12 +737,12 @@
 
 .home-visual-heading strong {
   color: #edf5f3;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .home-visual-heading small {
   color: #a0b0bb;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .home-visual-status {
@@ -766,7 +766,7 @@
 .home-visual-code > span {
   color: #778a9a;
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 10px;
 }
 
 .home-visual-code > i {
@@ -810,7 +810,7 @@
 .home-visual-footer small {
   margin-left: auto;
   color: #9babb4;
-  font-size: 7px;
+  font-size: 10px;
 }
 
 .home-principle {
@@ -836,7 +836,7 @@
 .home-principle p {
   margin: 0 auto 0 0;
   color: #85929a;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -846,7 +846,7 @@
   align-items: center;
   gap: 5px;
   color: #4a9b77;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -862,7 +862,7 @@
   align-items: center;
   gap: 8px;
   color: #617283;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   text-decoration: none;
 }
@@ -875,7 +875,7 @@
   border-radius: 50%;
   background: #e6f4ec;
   color: #4e956f;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1112,16 +1112,16 @@
   }
 
   .settings-copy h2 {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .settings-copy p {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .settings-row .account-outline-button {
     padding: 0 8px;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .saved-report-row {

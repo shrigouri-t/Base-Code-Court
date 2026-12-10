@@ -36,14 +36,14 @@ function TimelineChart({ timeline }) {
               const [year, month, day] = value.split("-").map(Number);
               return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
             }}
-            tick={{ fill: "#98a3ad", fontSize: 9 }}
+            tick={{ fill: "#98a3ad", fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             minTickGap={22}
           />
-          <YAxis tick={{ fill: "#98a3ad", fontSize: 9 }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fill: "#98a3ad", fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip
-            contentStyle={{ border: "1px solid #e8edf0", borderRadius: 9, fontSize: 10 }}
+            contentStyle={{ border: "1px solid #e8edf0", borderRadius: 9, fontSize: 12 }}
             labelFormatter={(value) => `Week of ${value}`}
           />
           {authors.slice(0, 5).map((author, index) => (
