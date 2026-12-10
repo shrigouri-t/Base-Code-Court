@@ -1,18 +1,19 @@
 :root {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #233348;
-  background: #f5f7f8;
+  color: #17191c;
+  background: #f7f2e8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --ink: #1d2c40;
-  --muted: #8895a3;
-  --line: #e8edf0;
-  --surface: #fff;
-  --mint: #72dfb7;
-  --mint-strong: #55b992;
+  --ink: #17191c;
+  --muted: #716d65;
+  --line: #ded7ca;
+  --surface: #fffaf0;
+  --mint: #d7f44d;
+  --mint-strong: #d7f44d;
+  --score-fill: #287a54;
   --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
@@ -32,7 +33,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: #f5f7f8;
+  background: #f7f2e8;
 }
 
 button,
@@ -43,10 +44,10 @@ input {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid rgba(79, 178, 145, 0.45);
+  outline: 3px solid rgba(61, 75, 250, 0.45);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: rgba(99, 202, 165, 0.25);
+  background: rgba(61, 75, 250, 0.2);
 }

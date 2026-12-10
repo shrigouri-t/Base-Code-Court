@@ -319,17 +319,6 @@ export function SettingsPage() {
       </section>
 
       <section className="account-panel settings-panel">
-        <div className="settings-section-title"><div><h2>Workspace appearance</h2><p>Choose how CodeCourt looks on this device.</p></div></div>
-        <div className="settings-row">
-          <span className="settings-icon"><Settings2 size={18} /></span>
-          <div className="settings-copy"><h2>Theme</h2><p>Light, dark, or follow your system preference.</p></div>
-          <select aria-label="Theme" value={settings.theme} onChange={(event) => update("theme", event.target.value)}>
-            <option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option>
-          </select>
-        </div>
-      </section>
-
-      <section className="account-panel settings-panel">
         <div className="settings-section-title"><div><h2>Storage &amp; data</h2><p>Manage information saved by this browser.</p></div></div>
         <div className="settings-row">
           <span className="settings-icon"><HardDrive size={18} /></span>
