@@ -24,7 +24,7 @@ The API requires the `AUTH_SECRET` signing key and will stop at startup if it is
 missing or shorter than 32 characters. Keep `.env` private. For production,
 serve over HTTPS and set `AUTH_COOKIE_SECURE=true`.
 
-Open http://127.0.0.1:8000/docs.
+Open http://localhost:8000/docs.
 
 ## Frontend setup
 
@@ -38,8 +38,9 @@ npm run dev
 ```
 
 Open the Vite URL (usually http://localhost:5173). The frontend defaults to the
-backend at http://127.0.0.1:8000; set `VITE_API_BASE_URL` in `frontend/.env` to
-change it. The CodeCourt dashboard starts an analysis for a public GitHub
+backend at http://localhost:8000; keep the frontend and backend on the same host
+(`localhost` or `127.0.0.1`) so the session cookie is sent during sign-in. Set
+`VITE_API_BASE_URL` in `frontend/.env` to change it. The CodeCourt dashboard starts an analysis for a public GitHub
 repository, tracks its progress, displays contributor rankings and analysis
 details, and downloads the PDF report. See [frontend/README.md](./frontend/README.md)
 for the UI workflow and validation commands. The landing, login, and signup

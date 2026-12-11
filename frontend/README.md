@@ -15,9 +15,10 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-By default, the UI calls `http://127.0.0.1:8000`. Set
-`VITE_API_BASE_URL` in `.env` if the backend is hosted elsewhere. The backend
-must allow the frontend's origin through CORS.
+By default, the UI calls `http://localhost:8000`. Keep the frontend and backend
+on the same host (`localhost` or `127.0.0.1`) so the session cookie is sent
+during sign-in. Set `VITE_API_BASE_URL` in `.env` if the backend is hosted
+elsewhere. The backend must allow the frontend's origin through CORS.
 
 ## What it does
 
