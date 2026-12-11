@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BrainCircuit,
   CircleHelp,
   FileText,
   History,
@@ -22,8 +23,9 @@ function WorkspaceLayout() {
     "/help": "About & help",
     "/settings": "Settings",
     "/profile": "Profile",
+    "/model-features": "Model features",
   };
-  const pageName = pageNames[pathname] || (pathname.startsWith("/personal-analysis/") ? "Contributor analysis" : "Overview");
+  const pageName = pageNames[pathname] || (pathname.startsWith("/model-features/") ? "Model feature details" : pathname.startsWith("/personal-analysis/") ? "Contributor analysis" : "Overview");
 
   return (
     <div className="workspace-layout">
@@ -50,6 +52,13 @@ function WorkspaceLayout() {
           >
             <BarChart3 aria-hidden="true" size={17} />
             <span>Analyze</span>
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `workspace-nav-link${isActive ? " active" : ""}`}
+            to="/model-features"
+          >
+            <BrainCircuit aria-hidden="true" size={17} />
+            <span>Model features</span>
           </NavLink>
           <NavLink
             className={({ isActive }) => `workspace-nav-link${isActive ? " active" : ""}`}

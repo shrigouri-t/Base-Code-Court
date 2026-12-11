@@ -222,6 +222,7 @@ function MLEnginePage() {
             <span>The model predicts the final score; it does not add an adjustment to the base score.</span>
           </div>
           <div className="ml-engine-hero-links">
+            <Link to="/model-features">Explore all 18 model features <ArrowRight aria-hidden="true" size={15} /></Link>
             <Link to="/signals">Explore the six signals <ArrowRight aria-hidden="true" size={15} /></Link>
             <Link to="/data-explorer">Explore data collection <ArrowRight aria-hidden="true" size={15} /></Link>
           </div>

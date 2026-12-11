@@ -6,6 +6,7 @@ import HistoryPage from "./pages/HistoryPage";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import MLEnginePage from "./pages/MLEnginePage";
+import ModelFeaturesPage from "./pages/ModelFeaturesPage";
 import OverviewPage from "./pages/OverviewPage";
 import PersonalAnalysisPage from "./pages/PersonalAnalysisPage";
 import SignalsPage from "./pages/SignalsPage";
@@ -100,6 +101,8 @@ function App() {
           <Route path="/signals" element={<SignalsPage />} />
           <Route path="/data-explorer" element={<DataExplorerPage />} />
           <Route path="/ml-engine" element={<MLEnginePage />} />
+          <Route path="/model-features" element={<ModelFeaturesPage />} />
+          <Route path="/model-features/:featureId" element={<ModelFeaturesPage />} />
           <Route path="/personal-analysis/:analysisId" element={<PersonalAnalysisPage />} />
         </Route>
       </Route>
