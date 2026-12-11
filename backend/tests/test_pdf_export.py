@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 from app.core.pdf_export import (
@@ -66,6 +67,12 @@ def test_report_to_pdf_returns_valid_document():
     )
     assert pdf.startswith(b"%PDF")
     assert len(pdf) > 1000
+    media_box = re.search(
+        rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",
+        pdf,
+    )
+    assert media_box
+    assert float(media_box.group(1)) < float(media_box.group(2))
     assert available_signal_names({
         "available_signals": ["work", "survival"],
         "dropped_signals": {"review": "not collected"},

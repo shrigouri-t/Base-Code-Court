@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  BrainCircuit,
   CircleHelp,
   FileText,
   History,
@@ -52,13 +51,6 @@ function WorkspaceLayout() {
           >
             <BarChart3 aria-hidden="true" size={17} />
             <span>Analyze</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) => `workspace-nav-link${isActive ? " active" : ""}`}
-            to="/model-features"
-          >
-            <BrainCircuit aria-hidden="true" size={17} />
-            <span>Model features</span>
           </NavLink>
           <NavLink
             className={({ isActive }) => `workspace-nav-link${isActive ? " active" : ""}`}

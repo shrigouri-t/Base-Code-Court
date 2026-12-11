@@ -243,6 +243,15 @@
     #fff;
 }
 
+.help-project-panel {
+  margin-bottom: 31px;
+}
+
+.help-signals-link-card {
+  margin-top: 31px;
+  margin-bottom: 31px;
+}
+
 .help-intro-panel h2 {
   margin: 22px 0 9px;
   color: #293d51;

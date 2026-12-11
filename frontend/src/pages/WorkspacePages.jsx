@@ -3,7 +3,7 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   BarChart3,
-  Code2,
+  BrainCircuit,
   CircleHelp,
   Database,
   Download,
@@ -12,12 +12,10 @@ import {
   GitBranch,
   HardDrive,
   LogOut,
-  Scale,
   Save,
   ShieldAlert,
   Settings2,
   ShieldCheck,
-  UsersRound,
   UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -99,12 +97,23 @@ export function HelpPage() {
   return (
     <main className="account-page">
       <PageHeading icon={CircleHelp} eyebrow="ABOUT & SUPPORT" title="How CodeCourt works" description="A more contextual way to explore contributions in public GitHub repositories." />
-      <section className="account-panel help-intro-panel">
+
+      <section className="account-panel help-intro-panel help-project-panel">
         <span className="account-panel-kicker">THE PROJECT</span>
         <h2>Contribution is more than activity volume.</h2>
         <p>CodeCourt gathers repository history and available GitHub activity, then combines six signals to help teams explore contributions with more context. Results are designed to support thoughtful human review—not to make decisions about people on their own.</p>
         <Link className="account-primary-link" to="/signals">Explore the six signals <ArrowUpRight size={15} /></Link>
       </section>
+
+      <section className="account-panel help-intro-panel" aria-labelledby="help-model-features-title">
+        <span className="account-panel-kicker">MODEL INPUT GUIDE</span>
+        <h2 id="help-model-features-title">Understand the model’s 18 input features.</h2>
+        <p>Explore what each model input represents, how it is calculated, and whether it comes from repository history, GitHub activity, or a derived signal.</p>
+        <Link className="account-primary-link" to="/model-features">
+          Explore all 18 model features <BrainCircuit size={15} /> <ArrowUpRight size={15} />
+        </Link>
+      </section>
+
       <section className="help-section" aria-labelledby="help-process-title">
         <div className="help-section-heading">
           <span className="account-eyebrow">THE WORKFLOW</span>
@@ -119,21 +128,13 @@ export function HelpPage() {
         </ol>
       </section>
 
-      <section className="help-section" aria-labelledby="help-signals-title">
-        <div className="help-section-heading">
-          <span className="account-eyebrow">WHAT IS MEASURED</span>
-          <h2 id="help-signals-title">Six views of contribution.</h2>
-          <p>Weights are the default model mix. A signal may be unavailable when the repository does not provide enough evidence.</p>
-        </div>
-        <div className="help-signal-grid">
-          <article><span>45%</span><Code2 size={17} /><h3>Work</h3><p>Meaningful code work, adjusted beyond raw lines changed.</p></article>
-          <article><span>25%</span><FileText size={17} /><h3>Code survival</h3><p>How much meaningful code remains in the current repository.</p></article>
-          <article><span>5%</span><FolderOpen size={17} /><h3>Ownership</h3><p>Surviving code attributed across project directories.</p></article>
-          <article><span>12%</span><UsersRound size={17} /><h3>Review activity</h3><p>Reviews and discussion on other contributors’ pull requests.</p></article>
-          <article><span>6%</span><CircleHelp size={17} /><h3>Issue activity</h3><p>Issues opened and useful discussion on others’ issues.</p></article>
-          <article><span>7%</span><Scale size={17} /><h3>Consistency</h3><p>How meaningful activity is spread across the analyzed weeks.</p></article>
-        </div>
-        <Link className="account-primary-link help-methodology-link" to="/signals">Read the full methodology <ArrowUpRight size={15} /></Link>
+      <section className="account-panel help-intro-panel help-signals-link-card" aria-labelledby="help-signals-title">
+        <span className="account-panel-kicker">WHAT IS MEASURED</span>
+        <h2 id="help-signals-title">Six views of contribution.</h2>
+        <p>Explore how work, code survival, ownership, review activity, issue activity, and consistency are measured. Signals may be unavailable when there is not enough evidence.</p>
+        <Link className="account-primary-link" to="/signals">
+          Explore the six contribution signals <ArrowUpRight size={15} />
+        </Link>
       </section>
 
       <section className="help-section" aria-labelledby="help-faq-title">
