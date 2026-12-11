@@ -15,7 +15,6 @@ from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
-    KeepTogether,
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
@@ -104,11 +103,11 @@ def _score_chart(
     contributors: list[dict[str, Any]],
     usable_width: float,
 ) -> Drawing | None:
-    chart_authors = contributors[:12]
+    chart_authors = list(reversed(contributors[:12]))
     if not chart_authors:
         return None
 
-    chart_height = max(115, 18 * len(chart_authors))
+    chart_height = max(130, 18 * len(chart_authors))
     drawing = Drawing(usable_width, chart_height + 52)
     chart = HorizontalBarChart()
     chart.x = usable_width * 0.32
@@ -123,21 +122,22 @@ def _score_chart(
             name if len(name) <= 24 else f"{name[:21]}..."
         )
     chart.categoryAxis.labels.fontName = "Helvetica"
-    chart.categoryAxis.labels.fontSize = 8
+    chart.categoryAxis.labels.fontSize = 8.5
     chart.categoryAxis.labels.fillColor = _NAVY
     chart.categoryAxis.labels.dx = -5
     chart.valueAxis.valueMin = 0
     chart.valueAxis.valueMax = 100
     chart.valueAxis.valueStep = 20
     chart.valueAxis.labels.fontName = "Helvetica"
-    chart.valueAxis.labels.fontSize = 8
+    chart.valueAxis.labels.fontSize = 8.5
     chart.valueAxis.labels.fillColor = _MUTED
     chart.valueAxis.strokeColor = colors.HexColor("#cbd5e1")
     chart.valueAxis.gridStrokeColor = colors.HexColor("#e2e8f0")
     chart.bars[0].fillColor = _TEAL
     chart.bars[0].strokeColor = _TEAL
-    chart.barWidth = 9
-    chart.barSpacing = 3
+    row_height = chart_height / len(chart_authors)
+    chart.barWidth = min(18, row_height * 0.6)
+    chart.barSpacing = max(3, row_height - chart.barWidth)
     drawing.add(chart)
     return drawing
 
@@ -225,7 +225,7 @@ def _contribution_chart(
 ) -> Drawing:
     drawing = Drawing(usable_width, 215)
     left, right = 44, usable_width - 12
-    bottom, top = 36, 185
+    bottom, top = 38, 195
     maximum = max((max(values, default=0) for _, values in series), default=0)
     maximum = max(1, maximum)
     step = max(1, ceil(maximum / 4))
@@ -242,7 +242,7 @@ def _contribution_chart(
         ))
         drawing.add(String(
             left - 8, y - 2.5, str(value),
-            fontName="Helvetica", fontSize=7,
+            fontName="Helvetica", fontSize=8,
             fillColor=_MUTED, textAnchor="end",
         ))
     drawing.add(Line(left, bottom, right, bottom, strokeColor=_MUTED, strokeWidth=0.7))
@@ -256,7 +256,7 @@ def _contribution_chart(
         x = left + index * (right - left) / max(1, len(weeks) - 1)
         drawing.add(String(
             x, bottom - 16, weeks[index].strftime("%b %d"),
-            fontName="Helvetica", fontSize=7,
+            fontName="Helvetica", fontSize=8,
             fillColor=_MUTED, textAnchor="middle",
         ))
 
@@ -268,11 +268,11 @@ def _contribution_chart(
             points.extend((x, y))
         color = _CHART_COLORS[series_index % len(_CHART_COLORS)]
         if len(values) > 1:
-            drawing.add(PolyLine(points, strokeColor=color, strokeWidth=1.8))
+            drawing.add(PolyLine(points, strokeColor=color, strokeWidth=2))
         for index, value in enumerate(values):
             x = left + index * (right - left) / max(1, len(weeks) - 1)
             y = bottom + (value / maximum) * (top - bottom)
-            drawing.add(Circle(x, y, 2.2, fillColor=color, strokeColor=color))
+            drawing.add(Circle(x, y, 2.7, fillColor=color, strokeColor=color))
     return drawing
 
 
@@ -313,8 +313,8 @@ def _summary_table(
             ("BOX", (0, 0), (-1, -1), 0.6, _BORDER),
             ("LEFTPADDING", (0, 0), (-1, -1), 10),
             ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ]))
         metric_cards.append(card)
     summary = Table(
@@ -372,8 +372,8 @@ def _report_styles() -> Any:
         fontSize=13,
         leading=16,
         textColor=_NAVY,
-        spaceBefore=10,
-        spaceAfter=7,
+        spaceBefore=6,
+        spaceAfter=5,
     ))
     styles.add(ParagraphStyle(
         name="ReportBody",
@@ -400,6 +400,33 @@ def _report_styles() -> Any:
         textColor=colors.white,
     ))
     styles.add(ParagraphStyle(
+        name="ReportCardBody",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=10,
+        leading=12,
+        textColor=_NAVY,
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportCardHeader",
+        parent=styles["BodyText"],
+        fontName="Helvetica-Bold",
+        fontSize=9.5,
+        leading=11,
+        alignment=TA_LEFT,
+        textColor=colors.white,
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportCardHeaderRight",
+        parent=styles["ReportCardHeader"],
+        alignment=TA_RIGHT,
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportCardRight",
+        parent=styles["ReportCardBody"],
+        alignment=TA_RIGHT,
+    ))
+    styles.add(ParagraphStyle(
         name="ReportMetricLabel",
         parent=styles["BodyText"],
         fontName="Helvetica",
@@ -411,8 +438,8 @@ def _report_styles() -> Any:
         name="ReportMetricValue",
         parent=styles["BodyText"],
         fontName="Helvetica-Bold",
-        fontSize=19,
-        leading=22,
+        fontSize=18,
+        leading=20,
         textColor=_NAVY,
     ))
     styles.add(ParagraphStyle(
@@ -420,14 +447,15 @@ def _report_styles() -> Any:
         parent=styles["BodyText"],
         fontName="Helvetica",
         fontSize=9,
-        leading=12,
+        leading=10.5,
         textColor=_NAVY,
-        spaceAfter=3,
+        spaceAfter=2,
     ))
     styles.add(ParagraphStyle(
         name="ReportScoreRight",
         parent=styles["ReportSmall"],
         alignment=TA_RIGHT,
+        leading=20,
     ))
     styles.add(ParagraphStyle(
         name="ReviewWarning",
@@ -574,95 +602,162 @@ def _executive_takeaways(
         ("LINEBEFORE", (0, 0), (0, 0), 2, _TEAL),
         ("LEFTPADDING", (0, 0), (-1, -1), 10),
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-        ("TOPPADDING", (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ("TOPPADDING", (0, 0), (-1, -1), 1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
     return panel
 
 
-def _top_contributor_rows(
+def _scorecard_table(
     contributors: list[dict[str, Any]],
     signals: list[str],
+    effective_weights: dict[str, float],
     usable_width: float,
     styles: Any,
 ) -> Table | None:
-    selected = contributors[:3]
-    if not selected:
+    if not contributors:
         return None
 
-    rows = []
-    for index, author in enumerate(selected, start=1):
+    card_width = usable_width - 8
+    body_style = styles["ReportCardBody"]
+    right_style = styles["ReportCardRight"]
+    header_style = styles["ReportCardHeader"]
+    header_right_style = styles["ReportCardHeaderRight"]
+    scorecards = []
+    for index, author in enumerate(contributors, start=1):
+        rank = int(author.get("rank") or index)
         name = escape(str(
             author.get("display_name") or author.get("author_key") or "Contributor"
         ))
-        author_signals = [
-            (signal_name, signal)
-            for signal_name, signal in author.get("signals", {}).items()
-            if signal_name in signals
-            and isinstance(signal, dict)
-            and signal.get("available", True)
-        ]
-        author_signals.sort(
-            key=lambda item: float(item[1].get("points", 0)),
-            reverse=True,
-        )
-        strongest = "; ".join(
-            f"{_SIGNAL_LABELS[signal_name]} "
-            f"{float(signal.get('score', 0)) * 100:.0f}% "
-            f"({float(signal.get('points', 0)):.1f} pts)"
-            for signal_name, signal in author_signals[:2]
-        ) or "No signal breakdown available"
-
-        impacts = author.get("feature_impacts") or []
-        if isinstance(impacts, list):
-            impacts = sorted(
-                (item for item in impacts if isinstance(item, dict)),
-                key=lambda item: abs(float(item.get("impact", 0))),
-                reverse=True,
-            )[:2]
-        model_text = "; ".join(
-            f"{escape(str(item.get('label') or item.get('feature') or 'Model input'))} "
-            f"{float(item.get('impact', 0)):+.1f} pts"
-            for item in impacts
-        ) or "Model explanation unavailable"
-
-        rank = int(author.get("rank") or index)
-        evidence = Paragraph(
-            f"<font name='Helvetica-Bold' size='10'>{name}</font><br/>"
-            f"<font color='#716d65' size='8'>Signals:</font> "
-            f"<font size='8'>{escape(strongest)}</font><br/>"
-            f"<font color='#716d65' size='8'>Model attribution:</font> "
-            f"<font size='8'>{model_text}</font>",
+        base_score = float(author.get("base_score", author.get("score", 0)))
+        final_score = float(author.get("score", 0))
+        team_share = float(author.get("share_of_team", 0))
+        name_size = 12
+        meta_size = 9
+        final_size = 18
+        header_left = Paragraph(
+            f"<font color='#32805c' size='7'>{rank:02d}</font> &nbsp; "
+            f"<font name='Helvetica-Bold' size='{name_size}'>{name}</font><br/>"
+            f"<font color='#64748b' size='{meta_size}'>"
+            f"Base {base_score:.1f} &nbsp; · &nbsp; Team share {team_share:.1f}%"
+            f"</font>",
             styles["ReportBody"],
         )
-        score = Paragraph(
-            f"<font name='Helvetica-Bold' color='#1d2c40' size='15'>"
-            f"{float(author.get('score', 0)):.1f}</font><br/>"
-            f"<font color='#716d65' size='7'>"
-            f"{float(author.get('share_of_team', 0)):.1f}% of team score</font>",
-            styles["ReportSmall"],
+        header_score = Paragraph(
+            f"<font color='#64748b' size='8'>FINAL</font> &nbsp; "
+            f"<font name='Helvetica-Bold' color='#1d2c40' size='{final_size}'>"
+            f"{final_score:.1f}</font>",
+            styles["ReportScoreRight"],
         )
-        rows.append([
-            Paragraph(f"{rank:02d}", styles["ReportSmall"]),
-            evidence,
-            score,
-        ])
+        author_header = Table(
+            [[header_left, header_score]],
+            colWidths=[
+                card_width * 0.75,
+                card_width * 0.25,
+            ],
+            hAlign="LEFT",
+        )
+        author_header.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f6f8fa")),
+            ("LINEBELOW", (0, 0), (-1, -1), 1, _TEAL),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
 
-    contributor_table = Table(
-        rows,
-        colWidths=[30, usable_width - 125, 95],
+        signal_rows = [[
+            Paragraph("Signal", header_style),
+            Paragraph("Score", header_right_style),
+            Paragraph("Weight", header_right_style),
+            Paragraph("Points", header_right_style),
+        ]]
+        author_signals = author.get("signals") or {}
+        for signal_name in signals:
+            signal = author_signals.get(signal_name, {})
+            if isinstance(signal, dict) and signal.get("available", True):
+                score = float(signal.get("score", 0))
+                weight = float(
+                    signal.get("effective_weight", effective_weights.get(signal_name, 0))
+                )
+                points_value = signal.get("points")
+                points = (
+                    float(points_value)
+                    if points_value is not None
+                    else score * 100 * weight
+                )
+                values = [
+                    _SIGNAL_LABELS[signal_name],
+                    f"{score * 100:.1f}%",
+                    f"{weight * 100:.1f}%",
+                    f"{points:.1f}",
+                ]
+            else:
+                values = [_SIGNAL_LABELS[signal_name], "—", "—", "—"]
+            signal_rows.append([
+                Paragraph(escape(values[0]), body_style),
+                *[
+                    Paragraph(value, right_style)
+                    for value in values[1:]
+                ],
+            ])
+
+        signal_table = Table(
+            signal_rows,
+            colWidths=[
+                card_width * 0.4,
+                card_width * 0.2,
+                card_width * 0.2,
+                card_width * 0.2,
+            ],
+            repeatRows=1,
+            hAlign="LEFT",
+        )
+        signal_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), _NAVY),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+                colors.white,
+                colors.HexColor("#f8fafb"),
+            ]),
+            ("LINEBELOW", (0, 0), (-1, 0), 1, _TEAL),
+            ("LINEBELOW", (0, 1), (-1, -1), 0.35, _BORDER),
+            ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+
+        scorecard = Table(
+            [[author_header], [signal_table]],
+            colWidths=[card_width],
+            hAlign="LEFT",
+        )
+        scorecard.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.5, _BORDER),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        scorecards.append(scorecard)
+
+    table = Table(
+        [[scorecard] for scorecard in scorecards],
+        colWidths=[usable_width],
         hAlign="LEFT",
     )
-    contributor_table.setStyle(TableStyle([
-        ("LINEBELOW", (0, 0), (-1, -1), 0.5, _BORDER),
+    table.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (0, -1), 0),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
     ]))
-    return contributor_table
+    return table
 
 
 def _review_flags(
@@ -724,9 +819,10 @@ def report_to_pdf(
 ) -> bytes:
     """Render an executive summary, score evidence, activity, and review flags."""
     buffer = BytesIO()
+    page_size = A4
     document = SimpleDocTemplate(
         buffer,
-        pagesize=A4,
+        pagesize=page_size,
         rightMargin=42,
         leftMargin=42,
         topMargin=46,
@@ -736,16 +832,21 @@ def report_to_pdf(
     )
     styles = _report_styles()
     elements = []
-    usable_width = A4[0] - document.leftMargin - document.rightMargin
+    usable_width = page_size[0] - document.leftMargin - document.rightMargin
 
     contributors = _contributors(report, ranking)
     signals = available_signal_names(report, contributors)
     elements.extend([
         _report_banner(report, usable_width, styles),
-        Spacer(1, 8),
+        Spacer(1, 4),
         Paragraph("Summary", styles["ReportSection"]),
     ])
-    summary, narrative = _summary_table(report, contributors, usable_width, styles)
+    summary, narrative = _summary_table(
+        report,
+        contributors,
+        usable_width,
+        styles,
+    )
     elements.extend([
         summary,
         Spacer(1, 5),
@@ -753,174 +854,123 @@ def report_to_pdf(
         Spacer(1, 7),
         Paragraph("Executive notes", styles["ReportSection"]),
         _executive_takeaways(report, contributors, signals, usable_width, styles),
-        Spacer(1, 8),
-        Paragraph("Leading contributors", styles["ReportSection"]),
     ])
-    top_rows = _top_contributor_rows(contributors, signals, usable_width, styles)
-    if top_rows is not None:
-        elements.append(top_rows)
-    else:
-        elements.append(Paragraph(
-            "No contributor ranking was available for this analysis.",
-            styles["ReportBody"],
-        ))
+    score_guide = Table(
+        [[Paragraph(
+            "Signal scores are normalized to 0-100. Weights show each signal's "
+            "share of the base score, and points show its weighted contribution. "
+            "The base score is rules-based; the final score includes the model "
+            "adjustment, and team share compares a contributor with the team total.",
+            styles["ReportSmall"],
+        )]],
+        colWidths=[usable_width],
+        hAlign="LEFT",
+    )
+    score_guide.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f6f8fa")),
+        ("LINEBEFORE", (0, 0), (0, 0), 2, _TEAL),
+        ("LEFTPADDING", (0, 0), (-1, -1), 9),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elements.extend([
+        Spacer(1, 4),
+        Paragraph("How to read the scoreboards", styles["ReportSection"]),
+        score_guide,
+    ])
 
     weekly = _weekly_contributions(commits, contributors)
-    elements.append(PageBreak())
-    elements.append(Paragraph("Weekly activity", styles["ReportSection"]))
+    graph_width = usable_width / 2 - 8
+    weekly_elements = [
+        Paragraph("Weekly activity", styles["ReportSection"]),
+    ]
     if weekly:
         weeks, series, metric = weekly
-        elements.append(Paragraph(
+        weekly_elements.append(Paragraph(
             f"Weekly {escape(metric)} by contributor",
             styles["ReportSmall"],
         ))
-        elements.append(_contribution_chart(weeks, series, usable_width))
+        weekly_elements.append(_contribution_chart(weeks, series, graph_width))
         legend_parts = [
             f"<font color='{_CHART_COLORS[index % len(_CHART_COLORS)].hexval()}'"
             f">&#9679;</font> {escape(label)}"
             for index, (label, _) in enumerate(series)
         ]
-        elements.append(Paragraph(" &nbsp;&nbsp; ".join(legend_parts), styles["ReportSmall"]))
-        elements.append(Spacer(1, 8))
+        weekly_elements.append(
+            Paragraph(" &nbsp;&nbsp; ".join(legend_parts), styles["ReportSmall"])
+        )
+        weekly_elements.append(Spacer(1, 5))
     else:
-        elements.append(Paragraph(
+        weekly_elements.append(Paragraph(
             "No commit timeline data is available for this analysis.",
             styles["ReportBody"],
         ))
-        elements.append(Spacer(1, 8))
 
-    elements.append(Paragraph("Scoring detail", styles["ReportSection"]))
-    elements.append(Paragraph(
-        "Signal scores are normalized indicators. Weighted points show their "
-        "contribution to the base score; the final score is the model output "
-        "after any penalty. Model attributions on page one describe model "
-        "inputs, not causes. A dash means a signal was unavailable.",
-        styles["ReportSmall"],
-    ))
-    elements.append(Spacer(1, 6))
-    if contributors:
-        effective = report.get("effective_weights", {})
-        for index, author in enumerate(contributors, start=1):
-            rank = int(author.get("rank") or index)
-            name = escape(str(
-                author.get("display_name") or author.get("author_key") or "Contributor"
-            ))
-            score = float(author.get("score", 0))
-            base_score = float(author.get("base_score", score))
-            team_share = float(author.get("share_of_team", 0))
-            header_left = Paragraph(
-                f"<font color='#32805c' size='8'>CONTRIBUTOR {rank:02d}</font><br/>"
-                f"<font name='Helvetica-Bold' size='10'>{name}</font><br/>"
-                f"<font color='#64748b' size='7.5'>"
-                f"Base score {base_score:.1f} &nbsp; · &nbsp; "
-                f"Team share {team_share:.1f}%</font>",
-                styles["ReportBody"],
-            )
-            header_score = Paragraph(
-                f"<font color='#64748b' size='7'>FINAL SCORE</font><br/>"
-                f"<font name='Helvetica-Bold' color='#1d2c40' size='15'>"
-                f"{score:.1f}</font>",
-                styles["ReportScoreRight"],
-            )
-            author_header = Table(
-                [[header_left, header_score]],
-                colWidths=[usable_width * 0.76, usable_width * 0.24],
-                hAlign="LEFT",
-            )
-            author_header.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f6f8fa")),
-                ("LINEBELOW", (0, 0), (-1, -1), 1, _TEAL),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 9),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ]))
-
-            signal_rows = [[
-                Paragraph("Signal", styles["ReportTableHeader"]),
-                Paragraph("Score", styles["ReportTableHeader"]),
-                Paragraph("Weight", styles["ReportTableHeader"]),
-                Paragraph("Points", styles["ReportTableHeader"]),
-            ]]
-            author_signals = author.get("signals", {})
-            for signal_name in signals:
-                signal = author_signals.get(signal_name, {})
-                available = isinstance(signal, dict) and signal.get("available", True)
-                if available:
-                    signal_score = f"{float(signal.get('score', 0)) * 100:.1f}%"
-                    weight = float(
-                        signal.get("effective_weight", effective.get(signal_name, 0))
-                    ) * 100
-                    points = float(signal.get("points", 0))
-                    values = [signal_score, f"{weight:.1f}%", f"{points:.1f}"]
-                else:
-                    values = ["—", "—", "—"]
-                signal_rows.append([
-                    Paragraph(_SIGNAL_LABELS[signal_name], styles["ReportBody"]),
-                    *[
-                        Paragraph(value, styles["ReportScoreRight"])
-                        for value in values
-                    ],
-                ])
-
-            signal_table = Table(
-                signal_rows,
-                colWidths=[
-                    usable_width * 0.40,
-                    usable_width * 0.20,
-                    usable_width * 0.18,
-                    usable_width * 0.22,
-                ],
-                repeatRows=1,
-                hAlign="LEFT",
-            )
-            signal_table.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), _NAVY),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
-                    colors.white,
-                    colors.HexColor("#f8fafb"),
-                ]),
-                ("LINEBELOW", (0, 0), (-1, 0), 1, _TEAL),
-                ("LINEBELOW", (0, 1), (-1, -1), 0.35, _BORDER),
-                ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 7),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-                ("TOPPADDING", (0, 0), (-1, -1), 4),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ]))
-            elements.append(KeepTogether([
-                author_header,
-                signal_table,
-                Spacer(1, 9),
-            ]))
-    else:
-        elements.append(Paragraph("No contributor rankings available.", styles["ReportBody"]))
-
-    elements.append(PageBreak())
-    chart = _score_chart(contributors, usable_width)
-    comparison = [
+    score_elements = [
         Paragraph("Scores by contributor", styles["ReportSection"]),
     ]
+    chart = _score_chart(contributors, graph_width)
     if chart is not None:
-        comparison.append(chart)
+        score_elements.append(chart)
     else:
-        comparison.append(Paragraph(
+        score_elements.append(Paragraph(
             "No scores available to chart.",
             styles["ReportBody"],
         ))
-    elements.append(KeepTogether(comparison))
+    graph_table = Table(
+        [[weekly_elements, score_elements]],
+        colWidths=[usable_width / 2] * 2,
+        hAlign="LEFT",
+    )
+    graph_table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    elements.extend([
+        Spacer(1, 4),
+        Paragraph("Contribution graphs", styles["ReportSection"]),
+        graph_table,
+        PageBreak(),
+    ])
 
-    elements.append(Spacer(1, 8))
-    elements.append(Paragraph("Patterns to review", styles["ReportSection"]))
-    elements.append(Paragraph(
-        "Flags identify patterns worth checking in context. They are not proof "
-        "of misconduct and should not be used as an automatic judgment.",
-        styles["ReportSmall"],
-    ))
-    elements.append(Spacer(1, 5))
-    elements.append(_review_flags(report, usable_width, styles))
+    elements.extend([
+        Paragraph("Contributor scoreboards", styles["ReportSection"]),
+        Paragraph(
+            "Each board shows signal score, weight, and points, plus the "
+            "contributor’s base score, final score, and team share.",
+            styles["ReportSmall"],
+        ),
+        Spacer(1, 4),
+    ])
+    scorecards = _scorecard_table(
+        contributors,
+        signals,
+        report.get("effective_weights") or {},
+        usable_width,
+        styles,
+    )
+    if scorecards is not None:
+        elements.append(scorecards)
+    else:
+        elements.append(Paragraph(
+            "No contributor rankings available.",
+            styles["ReportBody"],
+        ))
+
+    if report.get("anomalies"):
+        elements.append(Spacer(1, 8))
+        elements.append(Paragraph("Patterns to review", styles["ReportSection"]))
+        elements.append(Paragraph(
+            "Flags identify patterns worth checking in context. They are not proof "
+            "of misconduct and should not be used as an automatic judgment.",
+            styles["ReportSmall"],
+        ))
+        elements.append(Spacer(1, 5))
+        elements.append(_review_flags(report, usable_width, styles))
 
     def draw_footer(canvas: Any, doc: Any) -> None:
         canvas.saveState()
@@ -929,25 +979,25 @@ def report_to_pdf(
             canvas.setFillColor(_MUTED)
             canvas.drawString(
                 doc.leftMargin,
-                A4[1] - 28,
+                page_size[1] - 28,
                 "CODECOURT  /  CONTRIBUTION REPORT",
             )
             canvas.setStrokeColor(_BORDER)
             canvas.setLineWidth(0.5)
             canvas.line(
                 doc.leftMargin,
-                A4[1] - 34,
-                A4[0] - doc.rightMargin,
-                A4[1] - 34,
+                page_size[1] - 34,
+                page_size[0] - doc.rightMargin,
+                page_size[1] - 34,
             )
         canvas.setStrokeColor(_BORDER)
         canvas.setLineWidth(0.5)
-        canvas.line(doc.leftMargin, 26, A4[0] - doc.rightMargin, 26)
+        canvas.line(doc.leftMargin, 26, page_size[0] - doc.rightMargin, 26)
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(_MUTED)
         canvas.drawString(doc.leftMargin, 13, "CodeCourt  ·  Repository contribution analysis")
         canvas.drawRightString(
-            A4[0] - doc.rightMargin,
+            page_size[0] - doc.rightMargin,
             13,
             f"Page {doc.page}",
         )

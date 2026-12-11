@@ -2,7 +2,10 @@ import re
 from datetime import datetime, timezone
 
 from app.core.pdf_export import (
+    _report_styles,
     _repository_title,
+    _score_chart,
+    _scorecard_table,
     _weekly_contributions,
     _takeaway_lines,
     available_signal_names,
@@ -77,6 +80,174 @@ def test_report_to_pdf_returns_valid_document():
         "available_signals": ["work", "survival"],
         "dropped_signals": {"review": "not collected"},
     }) == ["work", "survival"]
+
+
+def test_large_scoreboards_use_additional_portrait_pages():
+    weights = {
+        "work": 0.45,
+        "survival": 0.25,
+        "ownership": 0.05,
+        "review": 0.12,
+        "issues": 0.06,
+        "consistency": 0.07,
+    }
+    signals = list(weights)
+    contributors = []
+    authors = []
+    commits = []
+    for index in range(14):
+        author_key = f"contributor-{index}@example.com"
+        score = 90 - index
+        contributor_signals = {
+            name: {
+                "available": True,
+                "score": max(0.1, 0.9 - index * 0.03),
+                "effective_weight": weights[name],
+                "points": weights[name] * max(0.1, 0.9 - index * 0.03) * 100,
+            }
+            for name in signals
+        }
+        authors.append({
+            "author_key": author_key,
+            "signals": contributor_signals,
+            "feature_impacts": [],
+        })
+        contributors.append({
+            "rank": index + 1,
+            "display_name": f"Contributor {index + 1}",
+            "author_key": author_key,
+            "score": score,
+            "base_score": score - 2,
+            "share_of_team": 100 / 14,
+            "commits": 2,
+            "credited_lines": 40,
+            "surviving_lines": 25,
+            "signals": contributor_signals,
+            "feature_impacts": [],
+        })
+        for day in (16, 23):
+            commits.append({
+                "author_key": author_key,
+                "authored_at": datetime(2026, 11, day, tzinfo=timezone.utc),
+                "meaningful_added": 20,
+                "is_merge": False,
+            })
+
+    pdf = report_to_pdf(
+        {
+            "meta": {
+                "repo": "owner/repository",
+                "head_sha": "abc123",
+                "generated_at": "2026-11-24T00:00:00+00:00",
+                "commits_analyzed": len(commits),
+            },
+            "effective_weights": weights,
+            "available_signals": signals,
+            "dropped_signals": {},
+            "anomalies": [],
+            "authors": authors,
+        },
+        contributors,
+        commits,
+    )
+
+    page_count = len(re.findall(rb"/Type\s*/Page\b", pdf))
+    assert page_count >= 3
+
+
+def test_score_chart_displays_highest_rank_first():
+    chart = _score_chart(
+        [
+            {"display_name": "First", "score": 90},
+            {"display_name": "Second", "score": 80},
+        ],
+        500,
+    )
+
+    assert chart is not None
+    assert chart.contents[0].categoryAxis.categoryNames == ["Second", "First"]
+
+
+def test_contributor_scorecards_use_full_width_readable_rows():
+    contributors = [
+        {
+            "rank": index,
+            "display_name": f"Contributor {index}",
+            "score": 90 - index,
+            "signals": {"work": {"available": True, "score": 0.8, "points": 80}},
+        }
+        for index in range(1, 4)
+    ]
+    styles = _report_styles()
+    scorecards = _scorecard_table(
+        contributors,
+        ["work"],
+        {"work": 1.0},
+        500,
+        styles,
+    )
+
+    assert scorecards is not None
+    assert scorecards._colWidths == [500]
+    assert len(scorecards._cellvalues) == 3
+    assert styles["ReportCardBody"].fontSize >= 10
+    assert styles["ReportCardHeader"].fontSize >= 9
+
+
+def test_review_flags_share_the_scoreboard_page_when_space_allows():
+    weights = {
+        "work": 0.45,
+        "survival": 0.25,
+        "ownership": 0.05,
+        "review": 0.12,
+        "issues": 0.06,
+        "consistency": 0.07,
+    }
+    signals = list(weights)
+    contributors = []
+    authors = []
+    anomalies = []
+    for index in range(2):
+        author_key = f"contributor-{index}@example.com"
+        signal_data = {
+            name: {
+                "available": True,
+                "score": 0.8 - index * 0.05,
+                "effective_weight": weight,
+                "points": weight * (0.8 - index * 0.05) * 100,
+            }
+            for name, weight in weights.items()
+        }
+        authors.append({"author_key": author_key, "signals": signal_data})
+        contributors.append({
+            "rank": index + 1,
+            "display_name": f"Contributor {index + 1}",
+            "author_key": author_key,
+            "score": 80 - index * 5,
+            "base_score": 78 - index * 5,
+            "share_of_team": 50,
+            "signals": signal_data,
+        })
+        anomalies.append({
+            "severity": "warning",
+            "display_name": f"Contributor {index + 1}",
+            "message": f"Review pattern {index + 1}.",
+        })
+
+    pdf = report_to_pdf(
+        {
+            "meta": {"repo": "owner/repository"},
+            "effective_weights": weights,
+            "available_signals": signals,
+            "dropped_signals": {},
+            "anomalies": anomalies,
+            "authors": authors,
+        },
+        contributors,
+        [],
+    )
+
+    assert len(re.findall(rb"/Type\s*/Page\b", pdf)) == 2
 
 
 def test_weekly_contributions_groups_by_week_and_omits_merges():
