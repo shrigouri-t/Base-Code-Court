@@ -7,7 +7,7 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db.base import UTCDateTime, create_engine_from_url, init_db, make_session_factory
-from app.db.models import Analysis, AnomalyRow, CommitRow, ContributorScore, Repository
+from app.db.models import Analysis, AnomalyRow, CommitRow, ContributorScore, Repository, User
 from app.db import crud
 
 
@@ -64,6 +64,58 @@ def test_init_db_migrates_contributor_feature_impacts(tmp_path):
         for column in inspect(engine).get_columns("contributor_scores")
     }
     assert "feature_impacts" in columns
+    engine.dispose()
+
+
+def test_init_db_migrates_analysis_account_ownership(tmp_path):
+    engine = create_engine_from_url(f"sqlite:///{tmp_path / 'legacy_analysis.db'}")
+    with engine.begin() as connection:
+        connection.execute(text(
+            "CREATE TABLE analyses (id VARCHAR(32) PRIMARY KEY)"
+        ))
+
+    init_db(engine)
+
+    columns = {
+        column["name"]
+        for column in inspect(engine).get_columns("analyses")
+    }
+    assert "owner_user_id" in columns
+    assert any(
+        index.get("name") == "ix_analyses_owner_user_id"
+        for index in inspect(engine).get_indexes("analyses")
+    )
+    engine.dispose()
+
+
+def test_analysis_queries_are_scoped_to_account(tmp_path):
+    factory, engine = _session(tmp_path)
+    with factory() as session:
+        first_user = User(
+            id="first-user", name="First", email="first@example.com",
+            password_hash="hashed", created_at=datetime.now(timezone.utc),
+        )
+        second_user = User(
+            id="second-user", name="Second", email="second@example.com",
+            password_hash="hashed", created_at=datetime.now(timezone.utc),
+        )
+        session.add_all([first_user, second_user])
+        session.flush()
+        repository = crud.get_or_create_repository(session, "Owner", "Repo")
+        analysis = crud.create_analysis(
+            session, repository.id, "a" * 40, {}, "b" * 64, "1",
+            first_user.id,
+        )
+        session.commit()
+
+        assert crud.get_analysis(session, analysis.id, first_user.id) is not None
+        assert crud.get_analysis(session, analysis.id, second_user.id) is None
+        assert [item.id for item in crud.list_analyses(
+            session, 10, 0, second_user.id
+        )] == []
+        assert [item.id for item in crud.list_analyses(
+            session, 10, 0, first_user.id
+        )] == [analysis.id]
     engine.dispose()
 
 

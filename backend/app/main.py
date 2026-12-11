@@ -14,6 +14,7 @@ from app.core.errors import (
     InvalidRepoURL, QueueFull, RateLimited, RepoNotFound, RepoTooLarge,
     TooManyRequests,
 )
+from app.core.auth import validate_auth_secret
 from app.config import settings
 from app.db.base import create_engine_from_url, init_db, make_session_factory
 from app.services.job_runner import JobRunner
@@ -22,12 +23,14 @@ from app.services.rate_limit import SlidingWindowLimiter
 from app.api.routes_analysis import router as analysis_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_results import router as results_router
+from app.api.routes_auth import router as auth_router
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
+    validate_auth_secret()
     engine = create_engine_from_url(settings.DATABASE_URL)
     init_db(engine)
     factory = make_session_factory(engine)
@@ -36,6 +39,10 @@ async def lifespan(application: FastAPI):
     application.state.session_factory = factory
     application.state.analysis_service = AnalysisService(
         factory, runner, SlidingWindowLimiter(settings.MAX_ANALYZE_PER_MINUTE_PER_IP, 60)
+    )
+    application.state.session_factory = factory
+    application.state.auth_limiter = SlidingWindowLimiter(
+        settings.MAX_AUTH_REQUESTS_PER_MINUTE_PER_IP, 60
     )
     try:
         yield
@@ -60,6 +67,7 @@ app.add_middleware(
 app.include_router(analysis_router)
 app.include_router(auth_router)
 app.include_router(results_router)
+app.include_router(auth_router)
 
 
 @app.get("/", include_in_schema=False)

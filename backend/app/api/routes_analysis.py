@@ -1,15 +1,27 @@
 """Analysis lifecycle routes."""
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from app.api.dependencies import get_service
+from app.api.dependencies import get_current_user, get_service
 from app.api.schemas import AnalyzeRequestModel, AnalyzeResponse
+from app.db.models import User
 
 router = APIRouter()
 
 
 @router.post("/analyze", response_model=AnalyzeResponse, status_code=202)
-def analyze(body: AnalyzeRequestModel, request: Request, response: Response, service=Depends(get_service)):
-    ticket = service.request_analysis(body, request.client.host if request.client else "unknown", body.force)
+def analyze(
+    body: AnalyzeRequestModel,
+    request: Request,
+    response: Response,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    ticket = service.request_analysis(
+        body,
+        request.client.host if request.client else "unknown",
+        body.force,
+        user.id,
+    )
     if ticket.cached:
         response.status_code = 200
     return AnalyzeResponse(
@@ -20,8 +32,12 @@ def analyze(body: AnalyzeRequestModel, request: Request, response: Response, ser
 
 
 @router.get("/analyses/{analysis_id}")
-def analysis_status(analysis_id: str, service=Depends(get_service)):
-    item = service.get_analysis(analysis_id)
+def analysis_status(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    item = service.get_analysis(analysis_id, user.id)
     return {
         "analysis_id": item.id, "status": item.status, "stage": item.stage,
         "progress": item.progress, "message": item.message, "head_sha": item.head_sha,
@@ -32,21 +48,33 @@ def analysis_status(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/analyses")
-def analyses(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0), service=Depends(get_service)):
+def analyses(
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
     session = service.session_factory()
     try:
         from app.db import crud
         return {"analyses": [
             {"analysis_id": item.id, "status": item.status, "progress": item.progress,
              "created_at": item.created_at, "finished_at": item.finished_at}
-            for item in crud.list_analyses(session, min(limit, 50), max(offset, 0))
+            for item in crud.list_analyses(
+                session, min(limit, 50), max(offset, 0), user.id
+            )
         ]}
     finally:
         session.close()
 
 
 @router.get("/repos/{owner}/{repo}/latest")
-def latest(owner: str, repo: str, service=Depends(get_service)):
+def latest(
+    owner: str,
+    repo: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
     session = service.session_factory()
     try:
         from app.db.models import Repository

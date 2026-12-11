@@ -4,7 +4,27 @@ import { getApiBaseUrl } from "./apiBaseUrl";
 const api = axios.create({
   baseURL: getApiBaseUrl(),
   timeout: 30000,
+  withCredentials: true,
 });
+
+export async function registerAccount(name, email, password) {
+  const response = await api.post("/auth/signup", { name, email, password });
+  return response.data;
+}
+
+export async function loginAccount(email, password) {
+  const response = await api.post("/auth/login", { email, password });
+  return response.data;
+}
+
+export async function getCurrentUser() {
+  const response = await api.get("/auth/me");
+  return response.data;
+}
+
+export async function logoutAccount() {
+  await api.post("/auth/logout");
+}
 
 export async function createAnalysis(repoUrl, preferences = {}) {
   const response = await api.post("/analyze", {

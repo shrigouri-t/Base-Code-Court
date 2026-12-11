@@ -1,15 +1,20 @@
 """Analysis result routes."""
 
 from fastapi import APIRouter, Depends, Response
-from app.api.dependencies import get_service
+from app.api.dependencies import get_current_user, get_service
 from app.core.errors import AnalysisNotReady
+from app.db.models import User
 
 router = APIRouter()
 
 
 @router.get("/scores/{analysis_id}")
-def scores(analysis_id: str, service=Depends(get_service)):
-    analysis, rows = service.get_scores(analysis_id)
+def scores(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    analysis, rows = service.get_scores(analysis_id, user.id)
     ranking = [
         {
             "author_key": row.author_key, "display_name": row.display_name,
@@ -28,8 +33,12 @@ def scores(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/anomalies/{analysis_id}")
-def anomalies(analysis_id: str, service=Depends(get_service)):
-    analysis = service.get_analysis(analysis_id)
+def anomalies(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    analysis = service.get_analysis(analysis_id, user.id)
     if analysis.status != "succeeded":
         raise AnalysisNotReady(f"Analysis is {analysis.status}")
     session = service.session_factory()
@@ -46,8 +55,12 @@ def anomalies(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/timeline/{analysis_id}")
-def timeline(analysis_id: str, service=Depends(get_service)):
-    analysis = service.get_analysis(analysis_id)
+def timeline(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    analysis = service.get_analysis(analysis_id, user.id)
     if analysis.status != "succeeded":
         raise AnalysisNotReady(f"Analysis is {analysis.status}")
     session = service.session_factory()
@@ -69,8 +82,12 @@ def timeline(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/ownership/{analysis_id}")
-def ownership(analysis_id: str, service=Depends(get_service)):
-    analysis = service.get_analysis(analysis_id)
+def ownership(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    analysis = service.get_analysis(analysis_id, user.id)
     if analysis.status != "succeeded":
         raise AnalysisNotReady(f"Analysis is {analysis.status}")
     ownership_data = (analysis.report_json or {}).get("ownership_by_dir", {})
@@ -85,8 +102,12 @@ def ownership(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/reports/{analysis_id}/pdf")
-def report_pdf(analysis_id: str, service=Depends(get_service)):
-    pdf, filename = _build_report_pdf(analysis_id, service)
+def report_pdf(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    pdf, filename = _build_report_pdf(analysis_id, service, user.id)
     return Response(
         content=pdf,
         media_type="application/pdf",
@@ -95,8 +116,12 @@ def report_pdf(analysis_id: str, service=Depends(get_service)):
 
 
 @router.get("/reports/{analysis_id}/pdf/view")
-def report_pdf_view(analysis_id: str, service=Depends(get_service)):
-    pdf, filename = _build_report_pdf(analysis_id, service)
+def report_pdf_view(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    pdf, filename = _build_report_pdf(analysis_id, service, user.id)
     return Response(
         content=pdf,
         media_type="application/pdf",
@@ -104,8 +129,8 @@ def report_pdf_view(analysis_id: str, service=Depends(get_service)):
     )
 
 
-def _build_report_pdf(analysis_id: str, service):
-    analysis, rows = service.get_scores(analysis_id)
+def _build_report_pdf(analysis_id: str, service, owner_user_id: str):
+    analysis, rows = service.get_scores(analysis_id, owner_user_id)
     report = analysis.report_json or {}
     ranking = [
         {

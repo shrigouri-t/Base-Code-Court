@@ -1,260 +1,113 @@
-"""Account registration and cookie-based authentication routes."""
+"""Account registration and session endpoints."""
 
-import hashlib
-import hmac
-import re
-import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+from uuid import uuid4
 
-import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.api.dependencies import get_current_user
+from app.api.schemas import LoginRequestModel, SignupRequestModel, UserResponseModel
 from app.config import settings
+from app.core.auth import (
+    create_access_token,
+    hash_password,
+    verify_password_or_dummy,
+)
 from app.db.models import User
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
-PASSWORD_ITERATIONS = 600_000
-SESSION_COOKIE = "codecourt_session"
-SESSION_COOKIE_PATH = "/auth"
-_DUMMY_PASSWORD_HASH = hashlib.pbkdf2_hmac(
-    "sha256", b"invalid-password", b"codecourt-dummy-salt", PASSWORD_ITERATIONS
-).hex()
+_COOKIE_NAME = "codecourt_access_token"
 
 
-class RegisterRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=3, max_length=320)
-    password: str = Field(min_length=8, max_length=128)
-
-    @field_validator("name")
-    @classmethod
-    def normalize_name(cls, value: str) -> str:
-        normalized = value.strip()
-        if not normalized:
-            raise ValueError("Name is required")
-        return normalized
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: str) -> str:
-        normalized = value.strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
-            raise ValueError("Enter a valid email address")
-        return normalized
+def _check_rate_limit(request: Request) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    if not request.app.state.auth_limiter.allow(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many authentication attempts. Try again shortly.",
+            headers={"Retry-After": "60"},
+        )
 
 
-class LoginRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    email: str = Field(min_length=3, max_length=320)
-    password: str = Field(min_length=1, max_length=128)
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: str) -> str:
-        normalized = value.strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
-            raise ValueError("Enter a valid email address")
-        return normalized
-
-
-class ProfileUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=3, max_length=320)
-    avatar: str | None = Field(default=None, max_length=1_500_000)
-
-    @field_validator("name")
-    @classmethod
-    def normalize_name(cls, value: str) -> str:
-        normalized = value.strip()
-        if not normalized:
-            raise ValueError("Name is required")
-        return normalized
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: str) -> str:
-        normalized = value.strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
-            raise ValueError("Enter a valid email address")
-        return normalized
-
-
-def _session_factory(request: Request):
-    factory = getattr(request.app.state, "session_factory", None)
-    if factory is None:
-        raise HTTPException(status_code=503, detail="Authentication service is unavailable")
-    return factory
-
-
-def _user_data(user: User) -> dict[str, str | int | None]:
-    return {"id": user.id, "name": user.name, "email": user.email, "avatar": user.avatar}
-
-
-def _password_hash(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS
-    )
-    return f"{salt.hex()}:{digest.hex()}"
-
-
-def _password_matches(password: str, stored_hash: str) -> bool:
-    try:
-        salt_hex, digest_hex = stored_hash.split(":", 1)
-        salt = bytes.fromhex(salt_hex)
-        expected = bytes.fromhex(digest_hex)
-    except ValueError:
-        return False
-    actual = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS
-    )
-    return hmac.compare_digest(actual, expected)
-
-
-def _set_session_cookie(response: Response, user_id: int) -> None:
-    now = datetime.now(timezone.utc)
-    ttl = timedelta(minutes=settings.AUTH_TOKEN_TTL_MINUTES)
-    token = jwt.encode(
-        {"sub": str(user_id), "iat": now, "exp": now + ttl},
-        settings.AUTH_SECRET_KEY,
-        algorithm="HS256",
-    )
+def _issue_session(response: Response, user: User) -> UserResponseModel:
+    token = create_access_token(user.id)
     response.set_cookie(
-        key=SESSION_COOKIE,
+        key=_COOKIE_NAME,
         value=token,
-        max_age=int(ttl.total_seconds()),
+        max_age=settings.AUTH_TOKEN_TTL_HOURS * 60 * 60,
         httponly=True,
         secure=settings.AUTH_COOKIE_SECURE,
         samesite="lax",
-        path=SESSION_COOKIE_PATH,
+        path="/",
     )
+    return UserResponseModel(id=user.id, name=user.name, email=user.email)
 
 
-def _authenticated_user(
+@router.post("/signup", response_model=UserResponseModel, status_code=status.HTTP_201_CREATED)
+def signup(
+    payload: SignupRequestModel,
     request: Request,
-    factory=Depends(_session_factory),
-) -> User:
-    token = request.cookies.get(SESSION_COOKIE)
-    if not token:
-        raise HTTPException(status_code=401, detail="Please log in to continue")
-    try:
-        payload = jwt.decode(
-            token,
-            settings.AUTH_SECRET_KEY,
-            algorithms=["HS256"],
-            options={"require": ["sub", "exp"]},
-        )
-        user_id = int(payload["sub"])
-    except (jwt.InvalidTokenError, TypeError, ValueError):
-        raise HTTPException(status_code=401, detail="Please log in to continue") from None
-
-    with factory() as session:
-        user = session.get(User, user_id)
-        if user is None:
-            raise HTTPException(status_code=401, detail="Please log in to continue")
-        session.expunge(user)
-        return user
-
-
-@router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(
-    body: RegisterRequest,
     response: Response,
-    factory=Depends(_session_factory),
-):
-    with factory() as session:
-        if session.scalar(select(User.id).where(User.email == body.email)) is not None:
-            raise HTTPException(status_code=409, detail="An account with this email already exists")
+) -> UserResponseModel:
+    _check_rate_limit(request)
+    session = request.app.state.session_factory()
+    try:
         user = User(
-            name=body.name,
-            email=body.email,
-            password_hash=_password_hash(body.password),
+            id=uuid4().hex,
+            name=payload.name,
+            email=payload.email,
+            password_hash=hash_password(payload.password),
+            created_at=datetime.now(timezone.utc),
         )
         session.add(user)
         try:
             session.commit()
-        except IntegrityError:
+        except IntegrityError as error:
             session.rollback()
             raise HTTPException(
                 status_code=409,
-                detail="An account with this email already exists",
-            ) from None
+                detail="An account with this email already exists.",
+            ) from error
         session.refresh(user)
-        user_data = _user_data(user)
-        user_id = user.id
-
-    _set_session_cookie(response, user_id)
-    return {"user": user_data}
+        return _issue_session(response, user)
+    finally:
+        session.close()
 
 
-@router.post("/login")
+@router.post("/login", response_model=UserResponseModel)
 def login(
-    body: LoginRequest,
+    payload: LoginRequestModel,
+    request: Request,
     response: Response,
-    factory=Depends(_session_factory),
-):
-    with factory() as session:
-        user = session.scalar(select(User).where(User.email == body.email))
-        stored_hash = user.password_hash if user else (
-            f"{b'codecourt-dummy-salt'.hex()}:{_DUMMY_PASSWORD_HASH}"
-        )
-        password_matches = _password_matches(body.password, stored_hash)
-        if user is None or not password_matches:
-            raise HTTPException(status_code=401, detail="Email or password is incorrect")
-        user_data = _user_data(user)
-        user_id = user.id
+) -> UserResponseModel:
+    _check_rate_limit(request)
+    session = request.app.state.session_factory()
+    try:
+        user = session.scalar(select(User).where(User.email == payload.email))
+        password_hash = user.password_hash if user else None
+        valid_password = verify_password_or_dummy(payload.password, password_hash)
+        if user is None or not valid_password:
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        return _issue_session(response, user)
+    finally:
+        session.close()
 
-    _set_session_cookie(response, user_id)
-    return {"user": user_data}
+
+@router.get("/me", response_model=UserResponseModel)
+def current_user(user: User = Depends(get_current_user)) -> UserResponseModel:
+    return UserResponseModel(id=user.id, name=user.name, email=user.email)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response):
+def logout(response: Response) -> Response:
+    response.status_code = status.HTTP_204_NO_CONTENT
     response.delete_cookie(
-        key=SESSION_COOKIE,
-        path=SESSION_COOKIE_PATH,
+        key=_COOKIE_NAME,
         httponly=True,
         secure=settings.AUTH_COOKIE_SECURE,
         samesite="lax",
+        path="/",
     )
-
-
-@router.get("/me")
-def get_me(user: User = Depends(_authenticated_user)):
-    return {"user": _user_data(user)}
-
-
-@router.put("/me")
-def update_me(
-    body: ProfileUpdateRequest,
-    user: User = Depends(_authenticated_user),
-    factory=Depends(_session_factory),
-):
-    with factory() as session:
-        current_user = session.get(User, user.id)
-        email_owner = session.scalar(
-            select(User.id).where(User.email == body.email, User.id != user.id)
-        )
-        if email_owner is not None:
-            raise HTTPException(status_code=409, detail="An account with this email already exists")
-        current_user.name = body.name
-        current_user.email = body.email
-        current_user.avatar = body.avatar
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            raise HTTPException(
-                status_code=409,
-                detail="An account with this email already exists",
-            ) from None
-        session.refresh(current_user)
-        return {"user": _user_data(current_user)}
+    return response

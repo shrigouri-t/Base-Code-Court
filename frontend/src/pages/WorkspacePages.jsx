@@ -22,12 +22,14 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getErrorMessage, getReportPdf } from "../services/api";
-import { useAuth } from "../services/useAuth";
+import { getErrorMessage, getReportPdf, logoutAccount } from "../services/api";
 import {
+  clearPreviewUser,
   clearSavedReports,
+  getPreviewUser,
   getSavedReports,
   getWorkspaceSettings,
+  savePreviewUser,
   saveWorkspaceSettings,
 } from "../services/workspaceStorage";
 import "../styles/workspace-pages.css";
@@ -143,7 +145,7 @@ export function HelpPage() {
           <article><h3>Why might a signal be unavailable?</h3><p>Some measures need sufficient commit history, blame coverage, or GitHub activity. CodeCourt marks these signals unavailable instead of treating missing evidence as zero.</p></article>
           <article><h3>Do scores describe a contributor completely?</h3><p>No. Scores summarize selected repository evidence and should be considered alongside project context and human review.</p></article>
           <article><h3>Where are my reports stored?</h3><p>PDFs are downloaded to your device. The reports page stores a small download-history record in this browser; it does not store the PDF itself.</p></article>
-          <article><h3>How does account sign-in work?</h3><p>Accounts are stored by the CodeCourt backend. Passwords are hashed before storage, and signed-in sessions use an HTTP-only cookie. Email verification and password-reset emails are not configured.</p></article>
+          <article><h3>Is account sign-in connected?</h3><p>Yes. Accounts are stored by the backend, passwords are hashed, and protected workspace and analysis endpoints require a valid session.</p></article>
         </div>
       </section>
 
@@ -156,10 +158,8 @@ export function HelpPage() {
 }
 
 export function ProfilePage() {
-  const { user: account, saveProfile } = useAuth();
-  const [user, setUser] = useState(() => account);
+  const [user, setUser] = useState(() => getPreviewUser() || { name: "", email: "", avatar: "" });
   const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
 
   function update(field, value) {
     setUser((previous) => ({ ...previous, [field]: value }));
@@ -181,22 +181,15 @@ export function ProfilePage() {
     reader.readAsDataURL(file);
   }
 
-  async function handleSave(event) {
+  function handleSave(event) {
     event.preventDefault();
-    setError("");
-    setSaved(false);
-    try {
-      const updatedUser = await saveProfile(user);
-      setUser(updatedUser);
-      setSaved(true);
-    } catch (saveError) {
-      setError(`Could not save your profile: ${getErrorMessage(saveError)}`);
-    }
+    savePreviewUser(user);
+    setSaved(true);
   }
 
   return (
     <main className="account-page">
-      <PageHeading icon={UserRound} eyebrow="YOUR ACCOUNT" title="Profile" description="Manage the basic details shown in your CodeCourt workspace." />
+      <PageHeading icon={UserRound} eyebrow="YOUR ACCOUNT" title="Profile" description="View your account details and choose a profile photo for this browser." />
       <section className="account-panel profile-panel">
         <form onSubmit={handleSave}>
           <div className="profile-avatar-row">
@@ -207,15 +200,14 @@ export function ProfilePage() {
             <small>JPG, PNG or GIF · 1 MB max</small>
           </div>
           <div className="profile-form-grid">
-            <label className="account-field">Full name<input value={user.name} onChange={(event) => update("name", event.target.value)} required /></label>
-            <label className="account-field">Email address<input type="email" value={user.email} onChange={(event) => update("email", event.target.value)} required /></label>
+            <label className="account-field">Full name<input value={user.name} readOnly /></label>
+            <label className="account-field">Email address<input type="email" value={user.email} readOnly /></label>
           </div>
           <div className="account-form-footer">
-            <span className="account-inline-note"><ShieldCheck size={15} /> Profile details are saved to your account.</span>
-            <button type="submit" className="account-solid-button"><Save size={15} /> Save changes</button>
+            <span className="account-inline-note"><ShieldCheck size={15} /> Account name and email are managed by your sign-in.</span>
+            <button type="submit" className="account-solid-button"><Save size={15} /> Save photo</button>
           </div>
           {saved && <p className="account-success" role="status">Profile updated.</p>}
-          {error && <p className="account-alert" role="alert">{error}</p>}
         </form>
       </section>
     </main>
@@ -228,7 +220,6 @@ export function SettingsPage() {
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -251,11 +242,13 @@ export function SettingsPage() {
   async function handleLogout() {
     setSaveError("");
     try {
-      await logout();
-      navigate("/", { replace: true });
+      await logoutAccount();
     } catch (error) {
       setSaveError(`Could not sign out: ${getErrorMessage(error)}`);
+      return;
     }
+    clearPreviewUser();
+    navigate("/login", { replace: true });
   }
 
   function handleClearReports() {
@@ -272,7 +265,7 @@ export function SettingsPage() {
     try {
       const exportData = {
         exportedAt: new Date().toISOString(),
-        profile: user,
+        profile: getPreviewUser(),
         settings,
         savedReports: getSavedReports(),
       };
@@ -285,7 +278,7 @@ export function SettingsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage("Workspace data exported. The file includes your account profile, settings, and report history.");
+      setMessage("Workspace data exported. The file includes your local profile, settings, and report history.");
     } catch (error) {
       setMessage(`Could not export workspace data: ${error.message}`);
     }
@@ -341,13 +334,13 @@ export function SettingsPage() {
         </div>
         <div className="settings-row">
           <span className="settings-icon"><Download size={18} /></span>
-          <div className="settings-copy"><h2>Export workspace data</h2><p>Download your account profile, preferences, and report-history records as JSON.</p></div>
+          <div className="settings-copy"><h2>Export workspace data</h2><p>Download your local profile, preferences, and report-history records as JSON.</p></div>
           <button type="button" className="account-outline-button" onClick={handleExportData}>Export data</button>
         </div>
       </section>
 
       <section className="account-panel settings-panel">
-        <div className="settings-section-title"><div><h2>Account</h2><p>Manage your account profile or end this session.</p></div></div>
+        <div className="settings-section-title"><div><h2>Account</h2><p>Manage your account details or sign out of this session.</p></div></div>
         <div className="settings-row">
           <span className="settings-icon"><UserRound size={18} /></span>
           <div className="settings-copy"><h2>Profile details</h2><p>Update your display name, email, and profile photo.</p></div>
@@ -361,7 +354,7 @@ export function SettingsPage() {
       </section>
       {message && <p className="account-success" role="status">{message}</p>}
       {saveError && <p className="account-alert" role="alert">{saveError}</p>}
-      <div className="account-inline-note"><ShieldCheck size={16} /> Account details are saved on the server. Preferences and report history remain in this browser.</div>
+      <div className="account-inline-note"><ShieldCheck size={16} /> Preferences and report-download history are saved in this browser. Your account is managed by the server.</div>
     </main>
   );
 }

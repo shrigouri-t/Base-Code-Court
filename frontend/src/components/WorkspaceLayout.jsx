@@ -9,11 +9,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../services/useAuth";
+import { getPreviewUser } from "../services/workspaceStorage";
 
 function WorkspaceLayout() {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const user = getPreviewUser();
   const pageNames = {
     "/dashboard": "Overview",
     "/analyze": "Analyze",

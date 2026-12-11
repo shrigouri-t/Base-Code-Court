@@ -15,8 +15,14 @@ py -3.11 -m venv .venv
 .\\.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 Copy-Item ..\.env.example .env
+$secret = py -c "import secrets; print(secrets.token_urlsafe(48))"
+(Get-Content .env) -replace '^AUTH_SECRET=.*$', "AUTH_SECRET=$secret" | Set-Content .env
 uvicorn app.main:app --reload
 ```
+
+The API requires the `AUTH_SECRET` signing key and will stop at startup if it is
+missing or shorter than 32 characters. Keep `.env` private. For production,
+serve over HTTPS and set `AUTH_COOKIE_SECURE=true`.
 
 Open http://127.0.0.1:8000/docs.
 
@@ -36,12 +42,11 @@ backend at http://127.0.0.1:8000; set `VITE_API_BASE_URL` in `frontend/.env` to
 change it. The CodeCourt dashboard starts an analysis for a public GitHub
 repository, tracks its progress, displays contributor rankings and analysis
 details, and downloads the PDF report. See [frontend/README.md](./frontend/README.md)
-for the UI workflow and validation commands. Email/password accounts are stored
-in the configured database; passwords are PBKDF2-hashed, and sessions use an
-HTTP-only cookie. For deployments, set a persistent random `AUTH_SECRET_KEY`
-and enable `AUTH_COOKIE_SECURE=true` behind HTTPS. Email verification and
-password-reset email are not configured. Downloaded report history and
-workspace preferences are stored in the current browser.
+for the UI workflow and validation commands. The landing, login, and signup
+screens use server-backed email/password accounts. Passwords are stored as
+PBKDF2 hashes; successful sign-in uses an HttpOnly session cookie. Analysis
+history and results are scoped to the signed-in account. Downloaded report
+history and workspace preferences remain stored in the current browser.
 
 ## Validation
 

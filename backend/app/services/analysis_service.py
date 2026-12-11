@@ -24,7 +24,7 @@ class AnalysisService:
         self.meta_fn = meta_fn
         self._lock = Lock()
 
-    def request_analysis(self, raw, client_ip: str, force: bool = False):
+    def request_analysis(self, raw, client_ip: str, force: bool = False, owner_user_id: str | None = None):
         force = force or bool(getattr(raw, "force", False))
         if not self.limiter.allow(client_ip):
             raise TooManyRequests("Analysis request limit exceeded")
@@ -52,17 +52,27 @@ class AnalysisService:
             try:
                 repository = crud.get_or_create_repository(session, owner, repo, meta.get("default_branch", "main"))
                 if not force:
-                    cached = crud.find_cached_analysis(session, repository.id, head, digest, settings.PIPELINE_VERSION, self.clock() - timedelta(hours=settings.ANALYSIS_TTL_HOURS))
+                    cached = crud.find_cached_analysis(
+                        session, repository.id, head, digest, settings.PIPELINE_VERSION,
+                        self.clock() - timedelta(hours=settings.ANALYSIS_TTL_HOURS),
+                        owner_user_id,
+                    )
                     if cached:
                         session.commit()
                         return _ticket(cached.id, cached.status, True, False)
-                inflight = crud.find_inflight_analysis(session, repository.id, digest, settings.PIPELINE_VERSION)
+                inflight = crud.find_inflight_analysis(
+                    session, repository.id, digest, settings.PIPELINE_VERSION,
+                    owner_user_id,
+                )
                 if inflight:
                     session.commit()
                     return _ticket(inflight.id, inflight.status, False, True)
                 if crud.count_queued(session) >= settings.MAX_QUEUED_ANALYSES:
                     raise QueueFull("Analysis queue is full")
-                analysis = crud.create_analysis(session, repository.id, head, normalized, digest, settings.PIPELINE_VERSION)
+                analysis = crud.create_analysis(
+                    session, repository.id, head, normalized, digest,
+                    settings.PIPELINE_VERSION, owner_user_id,
+                )
                 session.commit()
                 ticket = _ticket(analysis.id, "queued", False, False)
             finally:
@@ -70,18 +80,18 @@ class AnalysisService:
         self.runner.submit(ticket.analysis_id, request)
         return ticket
 
-    def get_analysis(self, analysis_id: str):
+    def get_analysis(self, analysis_id: str, owner_user_id: str | None = None):
         session = self.session_factory()
         try:
-            analysis = crud.get_analysis(session, analysis_id)
+            analysis = crud.get_analysis(session, analysis_id, owner_user_id)
             if not analysis:
                 raise AnalysisNotFound("Analysis not found")
             return analysis
         finally:
             session.close()
 
-    def get_scores(self, analysis_id: str):
-        analysis = self.get_analysis(analysis_id)
+    def get_scores(self, analysis_id: str, owner_user_id: str | None = None):
+        analysis = self.get_analysis(analysis_id, owner_user_id)
         if analysis.status != "succeeded":
             raise AnalysisNotReady(f"Analysis is {analysis.status}")
         session = self.session_factory()

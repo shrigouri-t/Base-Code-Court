@@ -1,8 +1,5 @@
 """Application settings loaded from environment variables."""
 
-import secrets
-
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,12 +7,10 @@ class Settings(BaseSettings):
     """Runtime configuration for the CodeCourt backend."""
 
     GITHUB_TOKEN: str = ""
-    AUTH_SECRET_KEY: str = Field(
-        default_factory=lambda: secrets.token_urlsafe(48),
-        min_length=32,
-    )
-    AUTH_TOKEN_TTL_MINUTES: int = 720
+    AUTH_SECRET: str = ""
+    AUTH_TOKEN_TTL_HOURS: int = 12
     AUTH_COOKIE_SECURE: bool = False
+    MAX_AUTH_REQUESTS_PER_MINUTE_PER_IP: int = 10
     CORS_ORIGINS: str = (
         "http://localhost:3000,http://localhost:5173,"
         "http://127.0.0.1:3000,http://127.0.0.1:5173"

@@ -1,41 +1,32 @@
 import { ArrowLeft, ArrowRight, Scale, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { getErrorMessage } from "../services/api";
-import { useAuth } from "../services/useAuth";
+import { getErrorMessage, loginAccount, registerAccount } from "../services/api";
+import { savePreviewUser } from "../services/workspaceStorage";
 import "../styles/entry-pages.css";
 
 function LoginPage({ signUp = false }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading, authError, login, register } = useAuth();
-  const destination = location.state?.from;
-  const destinationPath = destination
-    ? `${destination.pathname}${destination.search || ""}`
-    : "/dashboard";
-
-  useEffect(() => {
-    if (!loading && user) navigate(destinationPath, { replace: true });
-  }, [destinationPath, loading, navigate, user]);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      if (signUp) {
-        await register(name, email, password);
-      } else {
-        await login(email, password);
-      }
-      navigate(destinationPath, { replace: true });
-    } catch (submitError) {
-      setError(getErrorMessage(submitError));
+      const user = signUp
+        ? await registerAccount(name, email, password)
+        : await loginAccount(email, password);
+      savePreviewUser(user);
+      const destination = location.state?.from;
+      navigate(destination ? `${destination.pathname}${destination.search || ""}` : "/dashboard", { replace: true });
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +52,7 @@ function LoginPage({ signUp = false }) {
           <span className="auth-card-icon"><Scale size={19} /></span>
           <span className="public-eyebrow">{signUp ? "YOUR WORKSPACE STARTS HERE" : "WELCOME BACK"}</span>
           <h2>{signUp ? "Create your account" : "Log in to CodeCourt"}</h2>
-          <p className="auth-intro">{signUp ? "Set up a profile to explore your contribution workspace." : "Continue to your contribution workspace."}</p>
+          <p className="auth-intro">{signUp ? "Create an account to start using your contribution workspace." : "Sign in to continue to your contribution workspace."}</p>
           <form onSubmit={handleSubmit} className="auth-form">
             {signUp && (
               <label>
@@ -75,12 +66,13 @@ function LoginPage({ signUp = false }) {
             </label>
             <label>
               Password
-              <input autoComplete={signUp ? "new-password" : "current-password"} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={signUp ? "At least 8 characters" : "Your password"} minLength={signUp ? 8 : undefined} required />
+              <input autoComplete={signUp ? "new-password" : "current-password"} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={signUp ? "At least 12 characters" : "Your password"} minLength={signUp ? 12 : 1} maxLength={128} required />
             </label>
-            {(error || authError) && <p className="auth-error" role="alert">{error || authError}</p>}
+            {!signUp && <Link className="auth-forgot-link" to="/#how-it-works">Need help signing in?</Link>}
+            {error && <p className="auth-form-error" role="alert">{error}</p>}
             <button type="submit" className="public-primary-button auth-submit" disabled={submitting}>{submitting ? "Please wait…" : signUp ? "Create account" : "Log in"} <ArrowRight size={16} /></button>
           </form>
-          <div className="auth-security-note"><ShieldCheck size={15} /><span><strong>Your account is protected.</strong> Passwords are securely hashed on the server, and sign-in uses an HTTP-only session cookie.</span></div>
+          <div className="auth-preview-note"><ShieldCheck size={15} /><span><strong>Secure sign-in:</strong> passwords are stored as salted, one-way hashes. Your session uses an HttpOnly cookie.</span></div>
           <div className="auth-switch">
             {signUp ? "Already have a profile?" : "New to CodeCourt?"}
             <Link to={signUp ? "/login" : "/signup"}>{signUp ? "Log in" : "Create account"}</Link>

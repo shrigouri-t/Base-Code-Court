@@ -63,6 +63,27 @@ def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)
     _migrate_repository_columns(engine)
     _migrate_contributor_score_columns(engine)
+    _migrate_analysis_owner_column(engine)
+
+
+def _migrate_analysis_owner_column(engine: Engine) -> None:
+    """Add nullable account ownership to analyses created before authentication."""
+    inspector = inspect(engine)
+    if not inspector.has_table("analyses"):
+        return
+    columns = {column["name"] for column in inspector.get_columns("analyses")}
+    if "owner_user_id" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text(
+                "ALTER TABLE analyses ADD COLUMN owner_user_id VARCHAR(32) "
+                "REFERENCES account_users(id)"
+            ))
+    indexes = inspect(engine).get_indexes("analyses")
+    if not any(index.get("name") == "ix_analyses_owner_user_id" for index in indexes):
+        with engine.begin() as connection:
+            connection.execute(text(
+                "CREATE INDEX ix_analyses_owner_user_id ON analyses (owner_user_id)"
+            ))
 
 
 def _migrate_contributor_score_columns(engine: Engine) -> None:

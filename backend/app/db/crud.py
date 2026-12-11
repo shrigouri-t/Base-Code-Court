@@ -19,10 +19,11 @@ def get_or_create_repository(session: Session, owner: str, name: str, default_br
     return repo
 
 
-def create_analysis(session: Session, repo_id: int, head_sha: str, params: dict, params_hash: str, pipeline_version: str) -> Analysis:
+def create_analysis(session: Session, repo_id: int, head_sha: str, params: dict, params_hash: str, pipeline_version: str, owner_user_id: str | None = None) -> Analysis:
     analysis = Analysis(
         id=uuid4().hex, repo_id=repo_id, head_sha=head_sha, params=params,
         params_hash=params_hash, pipeline_version=pipeline_version,
+        owner_user_id=owner_user_id,
         status="queued", stage="queued", progress=0.0, message="Queued",
         created_at=datetime.now().astimezone(),
     )
@@ -31,23 +32,32 @@ def create_analysis(session: Session, repo_id: int, head_sha: str, params: dict,
     return analysis
 
 
-def get_analysis(session: Session, analysis_id: str) -> Analysis | None:
-    return session.get(Analysis, analysis_id)
+def get_analysis(session: Session, analysis_id: str, owner_user_id: str | None = None) -> Analysis | None:
+    query = select(Analysis).where(Analysis.id == analysis_id)
+    if owner_user_id is not None:
+        query = query.where(Analysis.owner_user_id == owner_user_id)
+    return session.scalar(query)
 
 
-def find_cached_analysis(session: Session, repo_id: int, head_sha: str, params_hash: str, pipeline_version: str, ttl_cutoff: datetime) -> Analysis | None:
-    return session.scalar(select(Analysis).where(
+def find_cached_analysis(session: Session, repo_id: int, head_sha: str, params_hash: str, pipeline_version: str, ttl_cutoff: datetime, owner_user_id: str | None = None) -> Analysis | None:
+    query = select(Analysis).where(
         Analysis.repo_id == repo_id, Analysis.head_sha == head_sha,
         Analysis.params_hash == params_hash, Analysis.pipeline_version == pipeline_version,
         Analysis.status == "succeeded", Analysis.finished_at >= ttl_cutoff,
-    ).order_by(Analysis.finished_at.desc()))
+    )
+    if owner_user_id is not None:
+        query = query.where(Analysis.owner_user_id == owner_user_id)
+    return session.scalar(query.order_by(Analysis.finished_at.desc()))
 
 
-def find_inflight_analysis(session: Session, repo_id: int, params_hash: str, pipeline_version: str) -> Analysis | None:
-    return session.scalar(select(Analysis).where(
+def find_inflight_analysis(session: Session, repo_id: int, params_hash: str, pipeline_version: str, owner_user_id: str | None = None) -> Analysis | None:
+    query = select(Analysis).where(
         Analysis.repo_id == repo_id, Analysis.params_hash == params_hash,
         Analysis.pipeline_version == pipeline_version, Analysis.status.in_(("queued", "running")),
-    ).order_by(Analysis.created_at.asc()))
+    )
+    if owner_user_id is not None:
+        query = query.where(Analysis.owner_user_id == owner_user_id)
+    return session.scalar(query.order_by(Analysis.created_at.asc()))
 
 
 def update_progress(session: Session, analysis_id: str, stage: str, progress: float, message: str) -> None:
@@ -86,12 +96,18 @@ def save_results(session: Session, analysis_id: str, scores: list[dict], anomali
     session.flush()
 
 
-def list_analyses(session: Session, limit: int, offset: int) -> list[Analysis]:
-    return list(session.scalars(select(Analysis).order_by(Analysis.created_at.desc()).limit(limit).offset(offset)))
+def list_analyses(session: Session, limit: int, offset: int, owner_user_id: str | None = None) -> list[Analysis]:
+    query = select(Analysis)
+    if owner_user_id is not None:
+        query = query.where(Analysis.owner_user_id == owner_user_id)
+    return list(session.scalars(query.order_by(Analysis.created_at.desc()).limit(limit).offset(offset)))
 
 
-def latest_succeeded_for_repo(session: Session, repo_id: int) -> Analysis | None:
-    return session.scalar(select(Analysis).where(Analysis.repo_id == repo_id, Analysis.status == "succeeded").order_by(Analysis.finished_at.desc()))
+def latest_succeeded_for_repo(session: Session, repo_id: int, owner_user_id: str | None = None) -> Analysis | None:
+    query = select(Analysis).where(Analysis.repo_id == repo_id, Analysis.status == "succeeded")
+    if owner_user_id is not None:
+        query = query.where(Analysis.owner_user_id == owner_user_id)
+    return session.scalar(query.order_by(Analysis.finished_at.desc()))
 
 
 def get_scores(session: Session, analysis_id: str) -> list[ContributorScore]:

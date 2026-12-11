@@ -2,31 +2,37 @@
 
 from types import SimpleNamespace
 
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.api.routes_results import scores as scores_route
 
 
-def test_unfinished_results_are_not_ready():
-    with TestClient(app) as client:
-        response = client.get("/scores/does-not-exist")
-        assert response.status_code == 404
-        assert response.json()["error"]["code"] == "analysis_not_found"
+def _sign_up(client):
+    response = client.post("/auth/signup", json={
+        "name": "Test User",
+        "email": "test@example.com",
+        "password": "test-password-long-enough",
+    })
+    assert response.status_code == 201
 
 
-def test_pdf_endpoint_requires_completed_analysis():
-    with TestClient(app) as client:
-        response = client.get("/reports/does-not-exist/pdf")
-        assert response.status_code == 404
-        assert response.json()["error"]["code"] == "analysis_not_found"
+def test_unfinished_results_are_not_ready(api_client):
+    _sign_up(api_client)
+    response = api_client.get("/scores/does-not-exist")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "analysis_not_found"
 
 
-def test_pdf_view_endpoint_requires_completed_analysis():
-    with TestClient(app) as client:
-        response = client.get("/reports/does-not-exist/pdf/view")
-        assert response.status_code == 404
-        assert response.json()["error"]["code"] == "analysis_not_found"
+def test_pdf_endpoint_requires_completed_analysis(api_client):
+    _sign_up(api_client)
+    response = api_client.get("/reports/does-not-exist/pdf")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "analysis_not_found"
+
+
+def test_pdf_view_endpoint_requires_completed_analysis(api_client):
+    _sign_up(api_client)
+    response = api_client.get("/reports/does-not-exist/pdf/view")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "analysis_not_found"
 
 
 def test_scores_response_includes_persisted_feature_impacts():
@@ -51,9 +57,9 @@ def test_scores_response_includes_persisted_feature_impacts():
     )
 
     class Service:
-        def get_scores(self, _analysis_id):
+        def get_scores(self, _analysis_id, _owner_user_id):
             return SimpleNamespace(report_json={}), [row]
 
-    response = scores_route("analysis-id", Service())
+    response = scores_route("analysis-id", Service(), SimpleNamespace(id="user-id"))
 
     assert response["ranking"][0]["feature_impacts"] == impacts

@@ -1,7 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
-import { AuthProvider } from "./services/AuthProvider";
-import { useAuth } from "./services/useAuth";
+import { getCurrentUser } from "./services/api";
 import DataExplorerPage from "./pages/DataExplorerPage";
 import HistoryPage from "./pages/HistoryPage";
 import LandingPage from "./pages/LandingPage";
@@ -13,16 +12,58 @@ import SignalsPage from "./pages/SignalsPage";
 import StudioPage from "./pages/StudioPage";
 import { HelpPage, ProfilePage, ReportsPage, SettingsPage } from "./pages/WorkspacePages";
 import WorkspaceLayout from "./components/WorkspaceLayout";
-import { getWorkspaceSettings } from "./services/workspaceStorage";
+import {
+  clearPreviewUser,
+  getWorkspaceSettings,
+  savePreviewUser,
+} from "./services/workspaceStorage";
 import "./App.css";
 
 function ProtectedWorkspace() {
   const location = useLocation();
-  const { user, loading } = useAuth();
-  if (loading) {
-    return <p className="auth-loading" role="status">Checking your account…</p>;
+  const [authState, setAuthState] = useState("checking");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+        savePreviewUser(user);
+        setAuthState("authenticated");
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error.response?.status === 401) {
+          clearPreviewUser();
+          setAuthState("unauthenticated");
+        } else {
+          setAuthState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [retry]);
+
+  if (authState === "checking") {
+    return <main className="auth-check-state" role="status">Checking your sign-in…</main>;
   }
-  if (!user) {
+  if (authState === "error") {
+    return (
+      <main className="auth-check-state" role="alert">
+        <p>Could not verify your sign-in. Check that the backend is running, then try again.</p>
+        <button type="button" className="public-primary-button" onClick={() => {
+          setAuthState("checking");
+          setRetry((value) => value + 1);
+        }}>
+          Try again
+        </button>
+      </main>
+    );
+  }
+  if (authState === "unauthenticated") {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
   return <Outlet />;
@@ -43,29 +84,27 @@ function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<LoginPage signUp />} />
-        <Route element={<ProtectedWorkspace />}>
-          <Route element={<WorkspaceLayout />}>
-            <Route path="/dashboard" element={<DashboardRoute />} />
-            <Route path="/analyze" element={<StudioPage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/help" element={<HelpPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/signals" element={<SignalsPage />} />
-            <Route path="/data-explorer" element={<DataExplorerPage />} />
-            <Route path="/ml-engine" element={<MLEnginePage />} />
-            <Route path="/personal-analysis/:analysisId" element={<PersonalAnalysisPage />} />
-          </Route>
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<LoginPage signUp />} />
+      <Route element={<ProtectedWorkspace />}>
+        <Route element={<WorkspaceLayout />}>
+          <Route path="/dashboard" element={<DashboardRoute />} />
+          <Route path="/analyze" element={<StudioPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/help" element={<HelpPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/signals" element={<SignalsPage />} />
+          <Route path="/data-explorer" element={<DataExplorerPage />} />
+          <Route path="/ml-engine" element={<MLEnginePage />} />
+          <Route path="/personal-analysis/:analysisId" element={<PersonalAnalysisPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AuthProvider>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

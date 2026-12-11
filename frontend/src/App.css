@@ -62,6 +62,23 @@
   padding: 26px 32px 80px;
 }
 
+.auth-check-state {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.auth-check-state p {
+  max-width: 440px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
 .hero-panel {
   position: relative;
   isolation: isolate;

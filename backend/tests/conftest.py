@@ -3,6 +3,25 @@
 from pathlib import Path
 import subprocess
 
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import settings
+from app.main import app
+
+
+@pytest.fixture
+def api_client(tmp_path, monkeypatch):
+    """Run API integration tests with an isolated database and signing key."""
+    monkeypatch.setattr(settings, "DATABASE_URL", f"sqlite:///{tmp_path / 'api.db'}")
+    monkeypatch.setattr(
+        settings,
+        "AUTH_SECRET",
+        "test-only-signing-key-that-is-at-least-32-characters",
+    )
+    with TestClient(app) as client:
+        yield client
+
 
 def git(path: Path, *arguments: str) -> None:
     """Run a Git command in a temporary repository."""
