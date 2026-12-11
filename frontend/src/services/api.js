@@ -1,8 +1,11 @@
 import axios from "axios";
-import { getApiBaseUrl } from "./apiBaseUrl";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
 
 const api = axios.create({
-  baseURL: getApiBaseUrl(),
+  baseURL: API_BASE_URL,
   timeout: 30000,
   withCredentials: true,
 });
@@ -42,6 +45,11 @@ export async function getAnalysisStatus(analysisId) {
   return response.data;
 }
 
+export async function cancelAnalysis(analysisId) {
+  const response = await api.post(`/analyses/${encodeURIComponent(analysisId)}/cancel`);
+  return response.data;
+}
+
 export async function getAnalysisResults(analysisId) {
   const id = encodeURIComponent(analysisId);
   const [scores, anomalies, timeline, ownership] = await Promise.all([
@@ -74,7 +82,7 @@ export async function getReportPdf(analysisId) {
 }
 
 export function getReportPdfUrl(analysisId) {
-  return `${getApiBaseUrl()}/reports/${encodeURIComponent(analysisId)}/pdf/view`;
+  return `${API_BASE_URL}/reports/${encodeURIComponent(analysisId)}/pdf/view`;
 }
 
 export function getErrorMessage(error) {
@@ -83,6 +91,10 @@ export function getErrorMessage(error) {
   }
   if (!error.response && error.message === "Network Error") {
     return "Cannot reach the CodeCourt backend. Start the backend and check VITE_API_BASE_URL.";
+  }
+  const code = error.response?.data?.error?.code;
+  if (code === "github_rate_limited") {
+    return "GitHub API limit has been reached. Wait for the limit reset time, then try again.";
   }
   return (
     error.response?.data?.error?.message ||

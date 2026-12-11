@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import logging
 import time
+from threading import Lock
 
 from app.config import settings
 from app.core.errors import (
@@ -24,6 +25,8 @@ class JobRunner:
         self.pipeline_fn = pipeline_fn
         self.clock = clock
         self.synchronous = synchronous
+        self._cancelled_ids: set[str] = set()
+        self._cancel_lock = Lock()
         self.executor = ThreadPoolExecutor(max_workers=max_workers)
 
     def submit(self, analysis_id: str, request: AnalysisRequest) -> None:
@@ -47,6 +50,9 @@ class JobRunner:
             def should_stop() -> None:
                 if self.clock() - started >= settings.ANALYSIS_TIMEOUT_SEC:
                     raise AnalysisTimeout("Analysis timed out")
+                with self._cancel_lock:
+                    if analysis_id in self._cancelled_ids:
+                        raise AnalysisCancelled("Analysis cancelled")
             output = self.pipeline_fn(request, progress=progress, should_stop=should_stop)
             crud.save_results(session, analysis_id, [
                 {
@@ -80,13 +86,23 @@ class JobRunner:
             code, message = _failure(error)
             try:
                 session.rollback()
-                crud.mark_failed(session, analysis_id, code, message)
+                if isinstance(error, AnalysisCancelled):
+                    crud.mark_cancelled(session, analysis_id)
+                else:
+                    crud.mark_failed(session, analysis_id, code, message)
             except Exception:
                 logger.exception("Unable to persist analysis failure")
             if isinstance(error, (KeyboardInterrupt, SystemExit)):
                 raise
         finally:
             session.close()
+            with self._cancel_lock:
+                self._cancelled_ids.discard(analysis_id)
+
+    def cancel(self, analysis_id: str) -> bool:
+        with self._cancel_lock:
+            self._cancelled_ids.add(analysis_id)
+        return True
 
     def startup_recovery(self) -> None:
         session = self.session_factory()

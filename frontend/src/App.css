@@ -542,6 +542,28 @@
   box-shadow: 3px 3px 0 var(--ink-edge);
 }
 
+.stop-analysis-button {
+  margin-top: 14px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #b85d55;
+  border-radius: 7px;
+  background: #fff7f5;
+  color: #94443c;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stop-analysis-button:hover:not(:disabled) {
+  background: #fdebe7;
+}
+
+.stop-analysis-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .progress-top {
   display: flex;
   align-items: flex-start;
@@ -599,6 +621,140 @@
   margin-top: 8px;
   color: #716d65;
   font-size: 12px;
+}
+
+.pong-game {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #d5d9cd;
+  border-radius: 4px;
+  background: #f7f5ec;
+  color: #24353a;
+}
+
+.pong-game-minimized {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pong-game-minimized > span {
+  color: #68746d;
+  font-size: 11px;
+}
+
+.pong-game-heading,
+.pong-game-controls,
+.pong-game-score,
+.pong-game-arrows {
+  display: flex;
+  align-items: center;
+}
+
+.pong-game-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pong-game-eyebrow {
+  color: #68746d;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.pong-game-heading p {
+  margin: 4px 0 0;
+  color: #24353a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pong-game-score {
+  gap: 7px;
+  color: #267c5c;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pong-game-score > span {
+  color: #68746d;
+}
+
+.pong-game-board {
+  overflow: hidden;
+  margin-top: 10px;
+  border: 1px solid #344650;
+  border-radius: 3px;
+  background: #15232c;
+  cursor: crosshair;
+  line-height: 0;
+  touch-action: none;
+}
+
+.pong-game-board:focus-visible {
+  outline: 2px solid #318b69;
+  outline-offset: 3px;
+}
+
+.pong-game-board canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.pong-game-controls {
+  min-height: 30px;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pong-game-arrows {
+  gap: 5px;
+}
+
+.pong-game-button,
+.pong-game-hide {
+  border: 1px solid #9aa79e;
+  border-radius: 3px;
+  background: #fffdf6;
+  color: #24353a;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pong-game-button {
+  display: grid;
+  min-width: 40px;
+  min-height: 28px;
+  place-items: center;
+}
+
+.pong-game-button:hover,
+.pong-game-hide:hover {
+  border-color: #318b69;
+  background: #e3f4e9;
+}
+
+.pong-game-button:focus-visible,
+.pong-game-hide:focus-visible {
+  outline: 2px solid #318b69;
+  outline-offset: 2px;
+}
+
+.pong-game-hide {
+  padding: 4px 6px;
+}
+
+.pong-game-instructions {
+  color: #68746d;
+  font-size: 11px;
 }
 
 .empty-results {
@@ -2736,6 +2892,28 @@
   .progress-meta {
     flex-direction: column;
     gap: 4px;
+  }
+
+  .pong-game {
+    padding: 10px;
+  }
+
+  .pong-game-heading {
+    gap: 7px;
+  }
+
+  .pong-game-score {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .pong-game-controls {
+    flex-wrap: wrap;
+  }
+
+  .pong-game-instructions {
+    flex: 1 1 140px;
+    font-size: 10px;
   }
 
   .feature-impact-breakdown {
@@ -6789,4 +6967,38 @@
 :root:not([data-theme="dark"]) .workspace-content h6 {
   line-height: 1.35;
   letter-spacing: 0;
+}
+
+[data-theme="dark"] .workspace-content .pong-game {
+  border-color: #394b56;
+  background: #1d2b35;
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-content .pong-game-heading p {
+  color: #dbe5e9;
+}
+
+[data-theme="dark"] .workspace-content .pong-game-eyebrow,
+[data-theme="dark"] .workspace-content .pong-game-instructions,
+[data-theme="dark"] .workspace-content .pong-game-minimized > span,
+[data-theme="dark"] .workspace-content .pong-game-score > span {
+  color: #a1b0b8;
+}
+
+[data-theme="dark"] .workspace-content .pong-game-score strong {
+  color: #8de0bd;
+}
+
+[data-theme="dark"] .workspace-content .pong-game-button,
+[data-theme="dark"] .workspace-content .pong-game-hide {
+  border-color: #52646f;
+  background: #263944;
+  color: #e4edf2;
+}
+
+[data-theme="dark"] .workspace-content .pong-game-button:hover,
+[data-theme="dark"] .workspace-content .pong-game-hide:hover {
+  border-color: #72dfb7;
+  background: #203b35;
 }

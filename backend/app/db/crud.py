@@ -86,6 +86,15 @@ def mark_failed(session: Session, analysis_id: str, code: str, message: str) -> 
     session.commit()
 
 
+def mark_cancelled(session: Session, analysis_id: str) -> None:
+    session.execute(update(Analysis).where(Analysis.id == analysis_id).values(
+        status="cancelled", stage="cancelled", finished_at=datetime.now().astimezone(),
+        error_code="cancelled", error_message="Analysis cancelled",
+        message="Analysis cancelled",
+    ))
+    session.commit()
+
+
 def save_results(session: Session, analysis_id: str, scores: list[dict], anomalies: list[dict], commits: list[dict]) -> None:
     session.query(ContributorScore).filter_by(analysis_id=analysis_id).delete()
     session.query(AnomalyRow).filter_by(analysis_id=analysis_id).delete()

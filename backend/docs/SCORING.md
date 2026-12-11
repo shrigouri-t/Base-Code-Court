@@ -5,6 +5,9 @@ as one of the inputs to the bundled Random Forest Regressor. The regressor's
 prediction is the contributor's final `score`; CodeCourt does not derive that
 score by multiplying `base_score` by the anomaly penalty.
 
+For the full ordered list of model inputs and their derivations, see
+[The 18 model features](ML_FEATURES.md).
+
 The model artifact is `backend/models/code_court_v1.1.pkl`. Its ordered input
 contract is defined in `app/core/ml_scoring.py`. `lines_added` uses meaningful
 credited lines, `adjusted_work` applies the quality modifier to those lines,

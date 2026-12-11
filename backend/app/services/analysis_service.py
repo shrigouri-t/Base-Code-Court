@@ -90,6 +90,23 @@ class AnalysisService:
         finally:
             session.close()
 
+    def cancel_analysis(self, analysis_id: str, owner_user_id: str | None = None):
+        session = self.session_factory()
+        try:
+            analysis = crud.get_analysis(session, analysis_id, owner_user_id)
+            if not analysis:
+                raise AnalysisNotFound("Analysis not found")
+            if analysis.status not in ("queued", "running"):
+                return analysis
+            crud.mark_cancelled(session, analysis_id)
+            self.runner.cancel(analysis_id)
+            analysis.status = "cancelled"
+            analysis.stage = "cancelled"
+            analysis.message = "Analysis cancelled"
+            return analysis
+        finally:
+            session.close()
+
     def get_scores(self, analysis_id: str, owner_user_id: str | None = None):
         analysis = self.get_analysis(analysis_id, owner_user_id)
         if analysis.status != "succeeded":

@@ -47,6 +47,21 @@ def analysis_status(
     }
 
 
+@router.post("/analyses/{analysis_id}/cancel")
+def cancel_analysis(
+    analysis_id: str,
+    service=Depends(get_service),
+    user: User = Depends(get_current_user),
+):
+    item = service.cancel_analysis(analysis_id, user.id)
+    return {
+        "analysis_id": item.id,
+        "status": item.status,
+        "stage": item.stage,
+        "message": item.message,
+    }
+
+
 @router.get("/analyses")
 def analyses(
     limit: int = Query(20, ge=1, le=50),
@@ -80,7 +95,10 @@ def latest(
         from app.db.models import Repository
         from app.db import crud
         repository = session.query(Repository).filter_by(full_name=f"{owner}/{repo}".lower()).first()
-        item = crud.latest_succeeded_for_repo(session, repository.id) if repository else None
+        item = (
+            crud.latest_succeeded_for_repo(session, repository.id, user.id)
+            if repository else None
+        )
         if not item:
             from app.core.errors import AnalysisNotFound
             raise AnalysisNotFound("No succeeded analysis found")

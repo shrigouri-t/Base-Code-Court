@@ -42,3 +42,26 @@ def test_runner_marks_success_synchronously(tmp_path):
     with factory() as session:
         assert session.get(type(analysis), analysis.id).status == "succeeded"
     runner.shutdown()
+
+
+def test_runner_cancelled_sync_job(tmp_path):
+    engine = create_engine_from_url(f"sqlite:///{tmp_path / 'cancel.db'}")
+    init_db(engine)
+    factory = make_session_factory(engine)
+    with factory() as session:
+        repo = crud.get_or_create_repository(session, "owner", "repo")
+        analysis = crud.create_analysis(session, repo.id, "a" * 40, {}, "b" * 64, "1")
+        session.commit()
+
+    def cancelled_pipeline(*args, **kwargs):
+        kwargs["should_stop"]()
+        raise AssertionError("should_stop did not cancel")
+
+    runner = JobRunner(factory, pipeline_fn=cancelled_pipeline, synchronous=True)
+    runner.cancel(analysis.id)
+    runner.submit(analysis.id, AnalysisRequest(tmp_path))
+    with factory() as session:
+        row = session.get(type(analysis), analysis.id)
+        assert row.status == "cancelled"
+        assert row.error_code == "cancelled"
+    runner.shutdown()

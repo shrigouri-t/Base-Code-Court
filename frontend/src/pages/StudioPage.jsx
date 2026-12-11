@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import {
+  cancelAnalysis,
   createAnalysis,
   getAnalysisResults,
   getAnalysisStatus,
@@ -10,6 +11,7 @@ import {
   getReportPdfUrl,
 } from "../services/api";
 import { getWorkspaceSettings, saveReport } from "../services/workspaceStorage";
+import PongGame from "../components/PongGame";
 
 const TimelineChart = lazy(() => import("../components/TimelineChart"));
 
@@ -109,16 +111,16 @@ function EmptyResults() {
   );
 }
 
-function ProgressCard({ status }) {
+function ProgressCard({ status, onStop, stopping }) {
   const progress = Math.max(0, Math.min(100, Math.round((status?.progress || 0) * 100)));
   return (
-    <div className="progress-card" aria-live="polite">
+    <div className="progress-card">
       <div className="progress-top">
         <div>
           <div className="progress-title">
             {status?.status === "queued" ? "Waiting in the analysis queue" : "Analyzing repository"}
           </div>
-          <div className="progress-message">{status?.message || "Preparing your analysis…"}</div>
+          <div className="progress-message" aria-live="polite">{status?.message || "Preparing your analysis…"}</div>
         </div>
         <span className="progress-percent">{progress}%</span>
       </div>
@@ -135,6 +137,10 @@ function ProgressCard({ status }) {
         <span>{status?.stage ? `Stage: ${status.stage.replaceAll("_", " ")}` : "Starting analysis"}</span>
         <span>{status?.commit_count ? `${formatNumber(status.commit_count)} commits inspected` : "This can take a few minutes"}</span>
       </div>
+      <button className="stop-analysis-button" type="button" onClick={onStop} disabled={stopping}>
+        {stopping ? "Stopping…" : "Stop analysis"}
+      </button>
+      <PongGame />
     </div>
   );
 }
@@ -332,6 +338,7 @@ function StudioPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     if (!analysisId) return undefined;
@@ -349,7 +356,7 @@ function StudioPage() {
           if (active) setResults({ analysisId, data: nextResults });
           return;
         }
-        if (nextStatus.status === "failed") {
+        if (nextStatus.status === "failed" || nextStatus.status === "cancelled") {
           return;
         }
         timer = window.setTimeout(poll, 1800);
@@ -381,6 +388,19 @@ function StudioPage() {
       setSubmitError(getErrorMessage(error));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleStop() {
+    if (!analysisId) return;
+    setStopping(true);
+    setSubmitError("");
+    try {
+      await cancelAnalysis(analysisId);
+    } catch (error) {
+      setSubmitError(getErrorMessage(error));
+    } finally {
+      setStopping(false);
     }
   }
 
@@ -464,7 +484,7 @@ function StudioPage() {
                 </div>
                 <p className="form-hint">You can also enter a short name like <code>owner/repository</code></p>
                 {submitError && <div className="alert" role="alert"><Icon name="warning" size={15} />{submitError}</div>}
-                {isRunning && <ProgressCard status={currentStatus} />}
+                {isRunning && <ProgressCard status={currentStatus} onStop={handleStop} stopping={stopping} />}
                 {currentResults?.error && (
                   <div className="alert" role="alert"><Icon name="warning" size={15} />{currentResults.error}</div>
                 )}
@@ -472,7 +492,15 @@ function StudioPage() {
                   <div className="alert" role="alert"><Icon name="warning" size={15} />{downloadError}</div>
                 )}
                 {currentStatus?.status === "failed" && (
-                  <div className="alert" role="alert"><Icon name="warning" size={15} />{currentStatus.error?.message || "The analysis failed. Please try again."}</div>
+                  <div className="alert" role="alert">
+                    <Icon name="warning" size={15} />
+                    {currentStatus.error?.code === "github_rate_limited"
+                      ? "GitHub API limit reached. Wait for the limit reset time, then start the analysis again."
+                      : currentStatus.error?.message || "The analysis failed. Please try again."}
+                  </div>
+                )}
+                {currentStatus?.status === "cancelled" && (
+                  <div className="alert" role="alert"><Icon name="warning" size={15} />Analysis stopped by you.</div>
                 )}
               </form>
             </section>
