@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { AuthProvider } from "./services/AuthProvider";
+import { useAuth } from "./services/useAuth";
 import DataExplorerPage from "./pages/DataExplorerPage";
 import HistoryPage from "./pages/HistoryPage";
 import LandingPage from "./pages/LandingPage";
@@ -11,12 +13,16 @@ import SignalsPage from "./pages/SignalsPage";
 import StudioPage from "./pages/StudioPage";
 import { HelpPage, ProfilePage, ReportsPage, SettingsPage } from "./pages/WorkspacePages";
 import WorkspaceLayout from "./components/WorkspaceLayout";
-import { getPreviewUser, getWorkspaceSettings } from "./services/workspaceStorage";
+import { getWorkspaceSettings } from "./services/workspaceStorage";
 import "./App.css";
 
 function ProtectedWorkspace() {
   const location = useLocation();
-  if (!getPreviewUser()) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return <p className="auth-loading" role="status">Checking your account…</p>;
+  }
+  if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
   return <Outlet />;
@@ -37,27 +43,29 @@ function App() {
   }, []);
 
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<LoginPage signUp />} />
-      <Route element={<ProtectedWorkspace />}>
-        <Route element={<WorkspaceLayout />}>
-          <Route path="/dashboard" element={<DashboardRoute />} />
-          <Route path="/analyze" element={<StudioPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/help" element={<HelpPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/signals" element={<SignalsPage />} />
-          <Route path="/data-explorer" element={<DataExplorerPage />} />
-          <Route path="/ml-engine" element={<MLEnginePage />} />
-          <Route path="/personal-analysis/:analysisId" element={<PersonalAnalysisPage />} />
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<LoginPage signUp />} />
+        <Route element={<ProtectedWorkspace />}>
+          <Route element={<WorkspaceLayout />}>
+            <Route path="/dashboard" element={<DashboardRoute />} />
+            <Route path="/analyze" element={<StudioPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/signals" element={<SignalsPage />} />
+            <Route path="/data-explorer" element={<DataExplorerPage />} />
+            <Route path="/ml-engine" element={<MLEnginePage />} />
+            <Route path="/personal-analysis/:analysisId" element={<PersonalAnalysisPage />} />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
   );
 }
 

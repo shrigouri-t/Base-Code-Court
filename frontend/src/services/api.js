@@ -1,11 +1,8 @@
 import axios from "axios";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+import { getApiBaseUrl } from "./apiBaseUrl";
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: getApiBaseUrl(),
   timeout: 30000,
 });
 
@@ -57,7 +54,7 @@ export async function getReportPdf(analysisId) {
 }
 
 export function getReportPdfUrl(analysisId) {
-  return `${API_BASE_URL}/reports/${encodeURIComponent(analysisId)}/pdf/view`;
+  return `${getApiBaseUrl()}/reports/${encodeURIComponent(analysisId)}/pdf/view`;
 }
 
 export function getErrorMessage(error) {

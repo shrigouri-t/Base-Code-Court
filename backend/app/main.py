@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -19,6 +20,7 @@ from app.services.job_runner import JobRunner
 from app.services.analysis_service import AnalysisService
 from app.services.rate_limit import SlidingWindowLimiter
 from app.api.routes_analysis import router as analysis_router
+from app.api.routes_auth import router as auth_router
 from app.api.routes_results import router as results_router
 
 logger = logging.getLogger(__name__)
@@ -31,6 +33,7 @@ async def lifespan(application: FastAPI):
     factory = make_session_factory(engine)
     runner = JobRunner(factory)
     runner.startup_recovery()
+    application.state.session_factory = factory
     application.state.analysis_service = AnalysisService(
         factory, runner, SlidingWindowLimiter(settings.MAX_ANALYZE_PER_MINUTE_PER_IP, 60)
     )
@@ -55,6 +58,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(analysis_router)
+app.include_router(auth_router)
 app.include_router(results_router)
 
 
@@ -65,7 +69,7 @@ def root_redirect():
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, exception: RequestValidationError):
-    return JSONResponse(status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request", "details": exception.errors()}})
+    return JSONResponse(status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request", "details": jsonable_encoder(exception.errors())}})
 
 
 def _handler(status: int, code: str):

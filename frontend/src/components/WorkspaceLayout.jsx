@@ -9,11 +9,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { getPreviewUser } from "../services/workspaceStorage";
+import { useAuth } from "../services/useAuth";
 
 function WorkspaceLayout() {
   const { pathname } = useLocation();
-  const user = getPreviewUser();
+  const { user } = useAuth();
   const pageNames = {
     "/dashboard": "Overview",
     "/analyze": "Analyze",
@@ -98,7 +98,7 @@ function WorkspaceLayout() {
             <strong>{pageName}</strong>
           </div>
           <div className="workspace-topbar-actions">
-            <span className="workspace-status"><span className="status-dot" /> Preview mode</span>
+            <span className="workspace-status"><span className="status-dot" /> Signed in</span>
             <Link to="/profile" className="workspace-user-link" aria-label="Open profile">
               <span className="workspace-user-avatar">{(user?.name || "CC").split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}</span>
               <span>{user?.name || "Your profile"}</span>

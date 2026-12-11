@@ -37,8 +37,12 @@ must allow the frontend's origin through CORS.
 - Preserves legacy report links at `/?analysis=<analysis_id>` by redirecting
   them to the Analyze page.
 
-Authentication is not implemented yet. Repository analysis and report requests
-go directly to the CodeCourt backend API.
+Accounts use backend-stored email/password credentials, PBKDF2 password hashes,
+and HTTP-only session cookies. The backend database must be writable. Set a
+persistent random `AUTH_SECRET_KEY` for deployments and use
+`AUTH_COOKIE_SECURE=true` behind HTTPS. Email verification and password-reset
+email are not configured. Repository analysis and report requests continue to
+use the CodeCourt backend API.
 
 ## Checks
 

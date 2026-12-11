@@ -1,22 +1,44 @@
 import { ArrowLeft, ArrowRight, Scale, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { savePreviewUser } from "../services/workspaceStorage";
+import { getErrorMessage } from "../services/api";
+import { useAuth } from "../services/useAuth";
 import "../styles/entry-pages.css";
 
 function LoginPage({ signUp = false }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, loading, authError, login, register } = useAuth();
+  const destination = location.state?.from;
+  const destinationPath = destination
+    ? `${destination.pathname}${destination.search || ""}`
+    : "/dashboard";
 
-  function handleSubmit(event) {
+  useEffect(() => {
+    if (!loading && user) navigate(destinationPath, { replace: true });
+  }, [destinationPath, loading, navigate, user]);
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    const displayName = (signUp ? name : "") || email.split("@")[0] || "CodeCourt user";
-    savePreviewUser({ name: displayName, email });
-    const destination = location.state?.from;
-    navigate(destination ? `${destination.pathname}${destination.search || ""}` : "/dashboard", { replace: true });
+    setError("");
+    setSubmitting(true);
+    try {
+      if (signUp) {
+        await register(name, email, password);
+      } else {
+        await login(email, password);
+      }
+      navigate(destinationPath, { replace: true });
+    } catch (submitError) {
+      setError(getErrorMessage(submitError));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -53,12 +75,12 @@ function LoginPage({ signUp = false }) {
             </label>
             <label>
               Password
-              <input autoComplete={signUp ? "new-password" : "current-password"} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" minLength={8} required />
+              <input autoComplete={signUp ? "new-password" : "current-password"} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={signUp ? "At least 8 characters" : "Your password"} minLength={signUp ? 8 : undefined} required />
             </label>
-            {!signUp && <Link className="auth-forgot-link" to="/#how-it-works">Need help signing in?</Link>}
-            <button type="submit" className="public-primary-button auth-submit">{signUp ? "Create preview profile" : "Continue to workspace"} <ArrowRight size={16} /></button>
+            {(error || authError) && <p className="auth-error" role="alert">{error || authError}</p>}
+            <button type="submit" className="public-primary-button auth-submit" disabled={submitting}>{submitting ? "Please wait…" : signUp ? "Create account" : "Log in"} <ArrowRight size={16} /></button>
           </form>
-          <div className="auth-preview-note"><ShieldCheck size={15} /><span><strong>Preview mode:</strong> real authentication isn't connected yet. Passwords are never saved or sent; only your name and email are stored locally.</span></div>
+          <div className="auth-security-note"><ShieldCheck size={15} /><span><strong>Your account is protected.</strong> Passwords are securely hashed on the server, and sign-in uses an HTTP-only session cookie.</span></div>
           <div className="auth-switch">
             {signUp ? "Already have a profile?" : "New to CodeCourt?"}
             <Link to={signUp ? "/login" : "/signup"}>{signUp ? "Log in" : "Create account"}</Link>

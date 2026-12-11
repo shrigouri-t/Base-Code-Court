@@ -36,10 +36,12 @@ backend at http://127.0.0.1:8000; set `VITE_API_BASE_URL` in `frontend/.env` to
 change it. The CodeCourt dashboard starts an analysis for a public GitHub
 repository, tracks its progress, displays contributor rankings and analysis
 details, and downloads the PDF report. See [frontend/README.md](./frontend/README.md)
-for the UI workflow and validation commands. The landing, login, and signup
-screens currently use a local preview profile; real authentication is not
-configured. Downloaded report history and workspace preferences are stored in
-the current browser.
+for the UI workflow and validation commands. Email/password accounts are stored
+in the configured database; passwords are PBKDF2-hashed, and sessions use an
+HTTP-only cookie. For deployments, set a persistent random `AUTH_SECRET_KEY`
+and enable `AUTH_COOKIE_SECURE=true` behind HTTPS. Email verification and
+password-reset email are not configured. Downloaded report history and
+workspace preferences are stored in the current browser.
 
 ## Validation
 

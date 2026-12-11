@@ -1,4 +1,3 @@
-const USER_KEY = "codecourt.preview-user";
 const REPORTS_KEY = "codecourt.saved-reports";
 const SETTINGS_KEY = "codecourt.settings";
 
@@ -11,18 +10,6 @@ function readJson(key, fallback) {
     if (error instanceof SyntaxError) return fallback;
     throw error;
   }
-}
-
-export function getPreviewUser() {
-  return readJson(USER_KEY, null);
-}
-
-export function savePreviewUser(user) {
-  window.localStorage.setItem(USER_KEY, JSON.stringify(user));
-}
-
-export function clearPreviewUser() {
-  window.localStorage.removeItem(USER_KEY);
 }
 
 export function getSavedReports() {
